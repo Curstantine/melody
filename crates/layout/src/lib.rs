@@ -89,10 +89,10 @@ impl LayoutManager {
                     Ok(content) => match parse_kdl_layout(&content) {
                         Ok(mut template) => {
                             // If name is default "Custom" and filename has a better name, use file stem
-                            if template.name == "Custom" {
-                                if let Some(stem) = path.file_stem().and_then(|s| s.to_str()) {
-                                    template.name = stem.to_string();
-                                }
+                            if template.name == "Custom"
+                                && let Some(stem) = path.file_stem().and_then(|s| s.to_str())
+                            {
+                                template.name = stem.to_string();
                             }
                             info!("Loaded layout '{}' from {:?}", template.name, path);
                             self.layouts.insert(template.name.clone(), template);

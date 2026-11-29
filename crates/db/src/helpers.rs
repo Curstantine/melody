@@ -1,12 +1,10 @@
 use std::borrow::Cow;
 use std::time::{SystemTime, UNIX_EPOCH};
 
+use cadence_definitions::SortDirection;
 use turso::Row;
 
-use model::{
-    SortDirection, SortField, Track, TrackFilter, TrackPath, TrackRow, format_duration_stack,
-    intern,
-};
+use model::{SortField, Track, TrackFilter, TrackPath, TrackRow, format_duration_stack, intern};
 
 use crate::DbError;
 

@@ -1,8 +1,7 @@
+use cadence_definitions::{SortDirection, ViewMode};
 use iced::widget::{Space, Widget, column, container, row, scrollable};
 use iced::{Alignment, Element, Length, Padding};
-use model::{
-    ArtistSortField, ArtistSummary, SortDirection, TrackFilter, ViewMode, format_template,
-};
+use model::{ArtistSortField, ArtistSummary, TrackFilter, format_template};
 
 use super::ScrollOffset;
 

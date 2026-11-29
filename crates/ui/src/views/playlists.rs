@@ -5,13 +5,12 @@ use iced::widget::{Space, Widget, column, container, image, row};
 use iced::{Alignment, Element, Length};
 
 use ::queue::QueueStore;
-use cadence_component::{self as component, ViewMode, icons};
+use cadence_component::{self as component, icons};
+use cadence_definitions::{SortDirection, ViewMode};
 use cadence_font::Font;
 use cadence_theme::ThemeConfig;
 use config::PlaylistSection;
-use model::{
-    FieldLookup, PlaylistSortField, PlaylistSummary, SortDirection, TrackRow, format_template,
-};
+use model::{FieldLookup, PlaylistSortField, PlaylistSummary, TrackRow, format_template};
 use playlist::{PlaylistEntry, PlaylistItem};
 
 use super::ScrollOffset;
@@ -257,10 +256,10 @@ impl PlaylistsView {
             .map(|item| {
                 let track_row = item.track_id.and_then(|tid| track_map.get(&tid).copied());
                 let lookup = |key: &str| -> Option<String> {
-                    if let Some(t) = track_row {
-                        if let Some(v) = t.lookup(key) {
-                            return Some(v.into_owned());
-                        }
+                    if let Some(t) = track_row
+                        && let Some(v) = t.lookup(key)
+                    {
+                        return Some(v.into_owned());
                     }
                     match key {
                         "title" => Some(item.title.clone()),
@@ -442,7 +441,8 @@ impl PlaylistsView {
 mod tests {
     use super::*;
     use cadence_component::TrackRow;
-    use model::{PlaylistSortField, ViewMode};
+    use cadence_definitions::ViewMode;
+    use model::PlaylistSortField;
     use playlist::{PlaylistEntry, PlaylistItem, parse_m3u, write_m3u};
     use std::path::PathBuf;
 

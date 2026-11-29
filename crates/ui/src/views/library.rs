@@ -1,9 +1,10 @@
 use std::collections::VecDeque;
 
 use super::ScrollOffset;
+use cadence_definitions::SortDirection;
 use iced::widget::{Space, Widget, column, container, mouse_area, row, scrollable, text_input};
 use iced::{Alignment, Element, Length};
-use model::{SortDirection, SortField, TrackFilter, TrackRow, format_template};
+use model::{SortField, TrackFilter, TrackRow, format_template};
 
 use crate::app::context_menu::TrackMenuContext;
 use crate::message::Message;
@@ -290,20 +291,20 @@ impl LibraryView {
             return self.rows.get(rand_idx);
         }
 
-        if let Some(pos) = cur_pos {
-            if pos + 1 < self.rows.len() {
-                return self.rows.get(pos + 1);
-            }
+        if let Some(pos) = cur_pos
+            && pos + 1 < self.rows.len()
+        {
+            return self.rows.get(pos + 1);
         }
 
         self.rows.front()
     }
 
     pub fn get_previous_row(&self, current_id: i64) -> Option<&TrackRow> {
-        if let Some(pos) = self.rows.iter().position(|t| t.id == current_id) {
-            if pos > 0 {
-                return self.rows.get(pos - 1);
-            }
+        if let Some(pos) = self.rows.iter().position(|t| t.id == current_id)
+            && pos > 0
+        {
+            return self.rows.get(pos - 1);
         }
         None
     }

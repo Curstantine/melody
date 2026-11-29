@@ -6,6 +6,7 @@ use std::{
 };
 
 use audio::{AudioController, AudioEngine};
+use cadence_definitions::RepeatMode;
 use crossbeam_channel::Receiver;
 use db::LibraryDatabase;
 use iced::futures::SinkExt;
@@ -27,7 +28,7 @@ use cadence_window::TitlebarPressTracker;
 use config::{AppConfig, AppState, FontConfig, SettingsTab, ViewTab};
 use layout::LayoutManager;
 
-mod context_menu;
+pub(crate) mod context_menu;
 mod library;
 mod persistence;
 mod playback;
@@ -106,7 +107,7 @@ pub struct App {
     pub(crate) volume: f32,
     pub(crate) pre_mute_volume: f32,
     pub(crate) is_shuffle: bool,
-    pub(crate) repeat_mode: model::RepeatMode,
+    pub(crate) repeat_mode: RepeatMode,
     pub(crate) gapless: bool,
     pub(crate) output_device: Option<String>,
     pub(crate) available_output_devices: Vec<String>,
@@ -234,10 +235,10 @@ impl App {
             .or_else(|| active_queue_id.map(|id| id as u64))
             .filter(|&id| queues.summaries.iter().any(|s| s.id == id));
         queues.set_active_id(active_id);
-        if let (Some(active_id), Some(seq)) = (active_id, state.playing_seq) {
-            if let Some(summary) = queues.summaries.iter_mut().find(|s| s.id == active_id) {
-                summary.current = seq;
-            }
+        if let (Some(active_id), Some(seq)) = (active_id, state.playing_seq)
+            && let Some(summary) = queues.summaries.iter_mut().find(|s| s.id == active_id)
+        {
+            summary.current = seq;
         }
 
         let (main_window_id, open_window_task) = iced::window::open(crate::build_window_settings(
@@ -403,10 +404,9 @@ impl App {
             ));
         } else if app.active_tab == ViewTab::Settings
             && app.settings.active_tab == SettingsTab::Appearance
+            && let Some(task) = app.ensure_fonts_task()
         {
-            if let Some(task) = app.ensure_fonts_task() {
-                initial_tasks.push(task);
-            }
+            initial_tasks.push(task);
         }
 
         if let Some(active_id) = active_id {

@@ -168,14 +168,14 @@ struct AudioStreamContext {
 
 fn resolve_output_device(host: &cpal::Host, device_name: Option<&str>) -> Option<cpal::Device> {
     if let Some(target_name) = device_name {
-        if let Ok(mut devices) = host.output_devices() {
-            if let Some(found) = devices.find(|dev| {
+        if let Ok(mut devices) = host.output_devices()
+            && let Some(found) = devices.find(|dev| {
                 dev.description()
                     .ok()
                     .is_some_and(|d| d.name() == target_name)
-            }) {
-                return Some(found);
-            }
+            })
+        {
+            return Some(found);
         }
         warn!(
             "Configured audio output device '{}' not found, falling back to system default",
@@ -375,10 +375,10 @@ fn run_audio_worker(
                         flush_flag: &flush_flag,
                         written_samples: &mut written_samples,
                     };
-                    if track.decode_step(&mut sink) {
-                        if let Some(next) = next_track.take() {
-                            transition_to = Some(next);
-                        }
+                    if track.decode_step(&mut sink)
+                        && let Some(next) = next_track.take()
+                    {
+                        transition_to = Some(next);
                     }
                 } else if let Some(next) = next_track.take() {
                     transition_to = Some(next);

@@ -1,3 +1,4 @@
+use cadence_definitions::RepeatMode;
 use iced::widget::{Widget, column, pick_list, row, slider, toggler};
 use iced::{Alignment, Element, Length};
 
@@ -29,10 +30,10 @@ impl SettingsView {
         for dev in ctx.available_output_devices {
             device_options.push(dev.clone());
         }
-        if let Some(configured) = ctx.output_device {
-            if !device_options.iter().any(|d| d == configured) {
-                device_options.push(configured.to_string());
-            }
+        if let Some(configured) = ctx.output_device
+            && !device_options.iter().any(|d| d == configured)
+        {
+            device_options.push(configured.to_string());
         }
         let selected_device = ctx
             .output_device
@@ -126,8 +127,8 @@ impl SettingsView {
 
         let repeat_selector = pick_list(
             Some(ctx.repeat_mode),
-            &model::RepeatMode::ALL[..],
-            |mode: &model::RepeatMode| mode.label().to_string(),
+            &RepeatMode::ALL[..],
+            |mode: &RepeatMode| mode.label().to_string(),
         )
         .on_select(Message::SetRepeatMode)
         .font(font.family)

@@ -1326,6 +1326,7 @@ checksum = "be1e0bca6c3637f992fc1cc7cbc52a78c1ef6db076dbf1059c4323d6a2048376"
 name = "db"
 version = "0.5.8"
 dependencies = [
+ "cadence-definitions",
  "metadata",
  "model",
  "path",
@@ -3206,6 +3207,7 @@ name = "media_controls"
 version = "0.5.8"
 dependencies = [
  "async-io",
+ "cadence-definitions",
  "crossbeam-channel",
  "model",
  "mpris-server",
@@ -3249,6 +3251,7 @@ dependencies = [
 name = "melody-extension-sdk"
 version = "0.5.8"
 dependencies = [
+ "cadence-definitions",
  "serde",
  "serde_json",
 ]
@@ -4256,6 +4259,7 @@ dependencies = [
 name = "plugin"
 version = "0.5.8"
 dependencies = [
+ "cadence-definitions",
  "crossbeam-channel",
  "melody-extension-sdk",
  "model",
@@ -6473,6 +6477,7 @@ version = "0.5.8"
 dependencies = [
  "audio",
  "cadence-component",
+ "cadence-definitions",
  "cadence-font",
  "cadence-theme",
  "cadence-window",

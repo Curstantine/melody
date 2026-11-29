@@ -1,9 +1,10 @@
 use std::collections::HashMap;
 use std::time::{SystemTime, UNIX_EPOCH};
 
+use cadence_definitions::SortDirection;
 use turso::params;
 
-use model::{NewTrack, SortDirection, SortField, Track, TrackFilter, TrackRow, intern};
+use model::{NewTrack, SortField, Track, TrackFilter, TrackRow, intern};
 
 use crate::helpers::{
     filter_clause, map_track_row, map_track_row_summary, sanitize_db_opt, sanitize_db_text,

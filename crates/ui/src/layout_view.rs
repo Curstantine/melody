@@ -256,7 +256,7 @@ impl App {
                     duration_ms: self.duration_ms,
                     volume: self.volume,
                     is_shuffle: self.is_shuffle,
-                    repeat_mode: to_cadence_repeat_mode(self.repeat_mode),
+                    repeat_mode: self.repeat_mode,
                 },
                 PlayerBarActions {
                     on_previous: Message::PreviousTrack,

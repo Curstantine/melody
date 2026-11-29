@@ -1,3 +1,4 @@
+use cadence_definitions::RepeatMode;
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -21,7 +22,7 @@ pub enum PlayerAction {
     SetPosition(std::time::Duration),
     SetVolume(f32),
     SetShuffle(bool),
-    SetRepeat(model::RepeatMode),
+    SetRepeat(RepeatMode),
     OpenUri(String),
     Raise,
     Quit,

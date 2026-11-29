@@ -10,8 +10,7 @@ use crossbeam_channel::Sender;
 use melody_extension_sdk::{
     ABI_VERSION, BrowserAuthRequest, BrowserAuthResponse, ExtensionPermission,
     ExtensionPlayerAction, ExtensionRequest, ExtensionResponse, HttpMethod, HttpRequest,
-    HttpResponse, LogLevel, LyricsRequest, RepeatMode, SettingOption, SettingUpdate, SettingValue,
-    SettingsMap,
+    HttpResponse, LogLevel, LyricsRequest, SettingOption, SettingUpdate, SettingValue, SettingsMap,
 };
 use tracing::{debug, error, info, trace, warn};
 use wasmi::{
@@ -423,14 +422,7 @@ fn map_player_action(action: ExtensionPlayerAction) -> PlayerAction {
         }
         ExtensionPlayerAction::SetVolume { volume } => PlayerAction::SetVolume(volume),
         ExtensionPlayerAction::SetShuffle { enabled } => PlayerAction::SetShuffle(enabled),
-        ExtensionPlayerAction::SetRepeat { mode } => {
-            let mapped = match mode {
-                RepeatMode::Off => model::RepeatMode::Off,
-                RepeatMode::All => model::RepeatMode::All,
-                RepeatMode::One => model::RepeatMode::One,
-            };
-            PlayerAction::SetRepeat(mapped)
-        }
+        ExtensionPlayerAction::SetRepeat { mode } => PlayerAction::SetRepeat(mode),
     }
 }
 
@@ -1059,10 +1051,10 @@ impl WasmExtensionHandle {
 
     pub fn shutdown(&self) {
         let _ = self.tx.send(WorkerCommand::Shutdown);
-        if let Ok(mut guard) = self.join_handle.lock() {
-            if let Some(handle) = guard.take() {
-                let _ = handle.join();
-            }
+        if let Ok(mut guard) = self.join_handle.lock()
+            && let Some(handle) = guard.take()
+        {
+            let _ = handle.join();
         }
     }
 }

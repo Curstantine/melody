@@ -58,7 +58,7 @@ impl App {
                     self.media_controls.on_playback_end();
                     self.plugin_manager.on_playback_end();
 
-                    if self.repeat_mode == model::RepeatMode::One {
+                    if self.repeat_mode == cadence_definitions::RepeatMode::One {
                         if let Some(track) = &self.current_track {
                             let meta = TrackMetadata {
                                 title: track.title.clone(),
@@ -174,7 +174,7 @@ impl App {
                     }
                     self.media_controls.on_playback_end();
                     self.plugin_manager.on_playback_end();
-                    if self.repeat_mode == model::RepeatMode::One {
+                    if self.repeat_mode == cadence_definitions::RepeatMode::One {
                         self.audio_controller.seek(Duration::from_millis(0));
                         self.position_ms = 0;
                         self.audio_controller.play();
@@ -258,23 +258,23 @@ impl App {
                     }
                 }
 
-                if self.main_window_id.is_some() && self.active_tab == ViewTab::Lyrics {
-                    if let Some(active_idx) =
+                if self.main_window_id.is_some()
+                    && self.active_tab == ViewTab::Lyrics
+                    && let Some(active_idx) =
                         self.now_playing.update_active_lyric_line(self.position_ms)
-                    {
-                        let target_y = (active_idx as f32
-                            * NowPlayingView::line_stride(self.fonts.lyrics.size)
-                            - 90.0)
-                            .max(0.0);
-                        return scroll_to(
-                            iced::widget::Id::new("lyrics_scroll"),
-                            AbsoluteOffset {
-                                x: 0.0,
-                                y: target_y,
-                            },
-                            Animation::Instant,
-                        );
-                    }
+                {
+                    let target_y = (active_idx as f32
+                        * NowPlayingView::line_stride(self.fonts.lyrics.size)
+                        - 90.0)
+                        .max(0.0);
+                    return scroll_to(
+                        iced::widget::Id::new("lyrics_scroll"),
+                        AbsoluteOffset {
+                            x: 0.0,
+                            y: target_y,
+                        },
+                        Animation::Instant,
+                    );
                 }
 
                 Task::none()
@@ -379,12 +379,12 @@ impl App {
             }
 
             Message::TrackDetailsLoaded(maybe_track) => {
-                if let Some(track) = *maybe_track {
-                    if self.current_track_id == Some(track.id) {
-                        self.current_track = Some(track);
-                        self.sync_player_bar_track();
-                        self.sync_now_playing();
-                    }
+                if let Some(track) = *maybe_track
+                    && self.current_track_id == Some(track.id)
+                {
+                    self.current_track = Some(track);
+                    self.sync_player_bar_track();
+                    self.sync_now_playing();
                 }
                 Task::none()
             }
@@ -440,16 +440,16 @@ impl App {
             }
 
             Message::NextTrack => {
-                if self.queues.active.is_some() {
-                    if let Some(id) = self.step_active_queue(true) {
-                        self.queues.touch_active_summary();
-                        let play = self.update(Message::PlayTrack(id));
-                        return Task::batch([
-                            play,
-                            self.persist_active_current_task(),
-                            self.snap_queue_to_current(),
-                        ]);
-                    }
+                if self.queues.active.is_some()
+                    && let Some(id) = self.step_active_queue(true)
+                {
+                    self.queues.touch_active_summary();
+                    let play = self.update(Message::PlayTrack(id));
+                    return Task::batch([
+                        play,
+                        self.persist_active_current_task(),
+                        self.snap_queue_to_current(),
+                    ]);
                 }
 
                 if let Some(next) = self.get_next_track() {
@@ -540,22 +540,22 @@ impl App {
                     return Task::none();
                 }
 
-                if self.queues.active.is_some() {
-                    if let Some(id) = self.step_active_queue(false) {
-                        self.queues.touch_active_summary();
-                        let play = self.update(Message::PlayTrack(id));
-                        return Task::batch([
-                            play,
-                            self.persist_active_current_task(),
-                            self.snap_queue_to_current(),
-                        ]);
-                    }
+                if self.queues.active.is_some()
+                    && let Some(id) = self.step_active_queue(false)
+                {
+                    self.queues.touch_active_summary();
+                    let play = self.update(Message::PlayTrack(id));
+                    return Task::batch([
+                        play,
+                        self.persist_active_current_task(),
+                        self.snap_queue_to_current(),
+                    ]);
                 }
 
-                if let Some(cur_id) = self.current_track_id {
-                    if let Some(prev) = self.library.get_previous_row(cur_id) {
-                        return self.update(Message::PlayTrack(prev.id));
-                    }
+                if let Some(cur_id) = self.current_track_id
+                    && let Some(prev) = self.library.get_previous_row(cur_id)
+                {
+                    return self.update(Message::PlayTrack(prev.id));
                 }
                 Task::none()
             }
@@ -660,17 +660,16 @@ impl App {
                 }
                 PlayerAction::SetRepeat(mode) => self.update(Message::SetRepeatMode(mode)),
                 PlayerAction::OpenUri(uri) => {
-                    if let Ok(url) = url::Url::parse(&uri) {
-                        if url.scheme() == "file" {
-                            if let Ok(path) = url.to_file_path() {
-                                let path_str = path.to_string_lossy().to_string();
-                                let db = self.db.clone();
-                                return Task::perform(
-                                    async move { db.get_track_by_path(&path_str).await.unwrap_or(None) },
-                                    |res| Message::TrackResolvedForPlayback(Box::new(res)),
-                                );
-                            }
-                        }
+                    if let Ok(url) = url::Url::parse(&uri)
+                        && url.scheme() == "file"
+                        && let Ok(path) = url.to_file_path()
+                    {
+                        let path_str = path.to_string_lossy().to_string();
+                        let db = self.db.clone();
+                        return Task::perform(
+                            async move { db.get_track_by_path(&path_str).await.unwrap_or(None) },
+                            |res| Message::TrackResolvedForPlayback(Box::new(res)),
+                        );
                     }
                     Task::none()
                 }
@@ -703,7 +702,7 @@ impl App {
             if let Some(idx) = queue.next_index() {
                 return queue.tracks.get(idx);
             }
-            if self.repeat_mode == model::RepeatMode::All {
+            if self.repeat_mode == cadence_definitions::RepeatMode::All {
                 return queue.tracks.first();
             }
             return None;
@@ -833,7 +832,7 @@ impl App {
             return;
         }
 
-        if self.repeat_mode == model::RepeatMode::One {
+        if self.repeat_mode == cadence_definitions::RepeatMode::One {
             if let Some(track) = &self.current_track {
                 let path = PathBuf::from(&track.file_path);
                 self.audio_controller.set_next_track(Some(path));

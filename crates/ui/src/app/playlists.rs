@@ -254,16 +254,15 @@ impl App {
                 Task::none()
             }
             Message::PlaylistDetailDraggedOver { playlist_id, index } => {
-                if let Some((drag_id, drag_index)) = self.dragging_detail {
-                    if drag_id == playlist_id
-                        && drag_index != index
-                        && self.playlists.selected_id == Some(playlist_id)
-                        && self.playlists.move_detail_entry(drag_index, index)
-                    {
-                        self.dragging_detail = Some((playlist_id, index));
-                        self.drag_detail_order_changed = true;
-                        self.playlists.selected_detail_track = Some((playlist_id, index));
-                    }
+                if let Some((drag_id, drag_index)) = self.dragging_detail
+                    && drag_id == playlist_id
+                    && drag_index != index
+                    && self.playlists.selected_id == Some(playlist_id)
+                    && self.playlists.move_detail_entry(drag_index, index)
+                {
+                    self.dragging_detail = Some((playlist_id, index));
+                    self.drag_detail_order_changed = true;
+                    self.playlists.selected_detail_track = Some((playlist_id, index));
                 }
                 Task::none()
             }
@@ -615,10 +614,9 @@ impl App {
                         for track_path in track_paths {
                             if let Some(bytes) =
                                 thumbnail::get_or_create(&track_path, thumbnail::Resolution::Low)
+                                && !bytes.is_empty()
                             {
-                                if !bytes.is_empty() {
-                                    covers.push(bytes);
-                                }
+                                covers.push(bytes);
                             }
                         }
 
@@ -652,13 +650,13 @@ impl App {
                 });
         }
 
-        if let Some(p) = self.playlist_by_id(playlist_id) {
-            if let Ok(parsed) = playlist::parse_m3u(&p.file_path) {
-                return parsed.entries.iter().any(|e| {
-                    e.resolved_path.to_string_lossy() == track.file_path
-                        || e.raw_path == track.file_path
-                });
-            }
+        if let Some(p) = self.playlist_by_id(playlist_id)
+            && let Ok(parsed) = playlist::parse_m3u(&p.file_path)
+        {
+            return parsed.entries.iter().any(|e| {
+                e.resolved_path.to_string_lossy() == track.file_path
+                    || e.raw_path == track.file_path
+            });
         }
 
         false

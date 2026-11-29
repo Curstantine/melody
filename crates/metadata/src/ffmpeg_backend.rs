@@ -178,10 +178,10 @@ pub(crate) fn extract_lyrics(path: &Path) -> Option<String> {
         return Some(lyrics);
     }
 
-    if let Some(st) = ictx.streams().best(ffmpeg_next::media::Type::Audio) {
-        if let Some(lyrics) = extract_from_dict(st.metadata()) {
-            return Some(lyrics);
-        }
+    if let Some(st) = ictx.streams().best(ffmpeg_next::media::Type::Audio)
+        && let Some(lyrics) = extract_from_dict(st.metadata())
+    {
+        return Some(lyrics);
     }
 
     None

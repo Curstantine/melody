@@ -33,6 +33,7 @@ layout.workspace = true
 queue.workspace = true
 config.workspace = true
 cadence-component.workspace = true
+cadence-definitions.workspace = true
 cadence-window.workspace = true
 lyrics.workspace = true
 media_controls.workspace = true

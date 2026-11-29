@@ -2,6 +2,8 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
+pub use cadence_definitions::RepeatMode;
+
 use crate::settings::{SettingOption, SettingValue, SettingsMap};
 
 /// Track metadata exposed to sandboxed extensions (deliberately excludes local file paths).
@@ -11,15 +13,6 @@ pub struct TrackInfo {
     pub artist: String,
     pub album: String,
     pub duration_ms: u64,
-}
-
-/// Playback repeat mode exposed to extensions.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum RepeatMode {
-    Off,
-    All,
-    One,
 }
 
 /// Query passed to extensions with the `lyrics` permission.

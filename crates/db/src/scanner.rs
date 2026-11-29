@@ -83,13 +83,12 @@ impl LibraryDatabase {
                 }
             }
 
-            if let Some(ref mut cb) = progress_cb {
-                if total <= 100
+            if let Some(ref mut cb) = progress_cb
+                && (total <= 100
                     || summary.scanned_files == total
-                    || summary.scanned_files % notify_interval == 0
-                {
-                    cb(summary.scanned_files, total);
-                }
+                    || summary.scanned_files % notify_interval == 0)
+            {
+                cb(summary.scanned_files, total);
             }
         }
 

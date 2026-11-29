@@ -5,6 +5,7 @@ mod windows_media;
 
 use std::sync::Arc;
 
+use cadence_definitions::RepeatMode;
 use crossbeam_channel::Sender;
 use plugin::{PlayerAction, TrackMetadata};
 
@@ -81,7 +82,7 @@ impl MediaControls {
         let _ = volume;
     }
 
-    pub fn on_repeat_change(&self, mode: model::RepeatMode) {
+    pub fn on_repeat_change(&self, mode: RepeatMode) {
         #[cfg(any(target_os = "linux", target_os = "windows"))]
         self.inner.on_repeat_change(mode);
         #[cfg(not(any(target_os = "linux", target_os = "windows")))]

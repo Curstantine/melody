@@ -6,11 +6,11 @@ use iced::{Element, Length};
 
 use crate::message::Message;
 use cadence_component::styles;
+use cadence_definitions::{RepeatMode, SortDirection, ViewMode};
 use cadence_font::Font;
 use cadence_theme::ThemeConfig;
 use config::SettingsTab;
-use model::ViewMode;
-use model::{SortDirection, SortField};
+use model::SortField;
 use plugin::{ExtensionConfigEntry, ExtensionSnapshot};
 
 mod appearance;
@@ -57,7 +57,7 @@ pub struct SettingsContext<'a> {
     pub watch_library: bool,
     pub volume: f32,
     pub is_shuffle: bool,
-    pub repeat_mode: model::RepeatMode,
+    pub repeat_mode: RepeatMode,
 }
 
 /// Interactive sample state for the Debug settings page.
@@ -175,8 +175,8 @@ fn format_file_size(bytes: u64) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use cadence_definitions::{RepeatMode, ViewMode};
     use cadence_theme::{DEFAULT_THEME_NAME, ThemeConfig};
-    use model::ViewMode;
     use plugin::{
         ExtensionManifest, ExtensionOrigin, ExtensionPermission, ExtensionStatus, SelectChoice,
         SettingKind, SettingOption, SettingValue,
@@ -374,7 +374,7 @@ mod tests {
                 watch_library: true,
                 volume: 1.0,
                 is_shuffle: false,
-                repeat_mode: model::RepeatMode::Off,
+                repeat_mode: RepeatMode::Off,
             };
 
             let _element = settings_view.view(&theme_cfg, iced::Font::DEFAULT, ctx);
@@ -445,7 +445,7 @@ mod tests {
             watch_library: false,
             volume: 1.0,
             is_shuffle: false,
-            repeat_mode: model::RepeatMode::All,
+            repeat_mode: RepeatMode::All,
         };
 
         let _element = settings_view.view(&theme_cfg, iced::Font::DEFAULT, ctx);

@@ -1,3 +1,4 @@
+use cadence_definitions::RepeatMode;
 use iced::widget::{Space, Widget, column, container, image, responsive, row, scrollable, stack};
 use iced::{Alignment, ContentFit, Element, Length};
 use metadata::AudioTechnicalInfo;
@@ -179,7 +180,7 @@ impl NowPlayingView {
         current_cover: Option<&'a image::Handle>,
         blurred_cover: Option<&'a image::Handle>,
         next_track: Option<&'a TrackRow>,
-        repeat_mode: model::RepeatMode,
+        repeat_mode: RepeatMode,
         is_shuffle: bool,
         position_ms: u64,
         _tech_info: Option<&'a AudioTechnicalInfo>,
@@ -332,8 +333,8 @@ impl NowPlayingView {
 
                     // Up Next Section Header (natural casing, font size 11 matching secondary headers)
                     let mut up_next_tags = row![].spacing(6).align_y(Alignment::Center);
-                    if repeat_mode != model::RepeatMode::Off {
-                        let repeat_svg = if repeat_mode == model::RepeatMode::One {
+                    if repeat_mode != RepeatMode::Off {
+                        let repeat_svg = if repeat_mode == RepeatMode::One {
                             icons::REPEAT_ONE_SVG
                         } else {
                             icons::REPEAT_SVG
@@ -588,6 +589,7 @@ impl NowPlayingView {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use cadence_definitions::RepeatMode;
     use cadence_theme::ThemeConfig;
     use metadata::AudioTechnicalInfo;
     use model::{Track, TrackRow};
@@ -644,7 +646,7 @@ mod tests {
             None,
             None,
             None,
-            model::RepeatMode::Off,
+            RepeatMode::Off,
             false,
             0,
             None,
@@ -716,7 +718,7 @@ mod tests {
             None,
             None,
             Some(&next_track),
-            model::RepeatMode::One,
+            RepeatMode::One,
             true,
             5_000,
             Some(&tech_info),

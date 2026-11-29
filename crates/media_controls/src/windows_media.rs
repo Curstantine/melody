@@ -8,6 +8,7 @@ mod win {
     };
     use std::time::Duration;
 
+    use cadence_definitions::RepeatMode;
     use crossbeam_channel::{Receiver, Sender};
     use tracing::{error, info};
     use windows::{
@@ -36,7 +37,7 @@ mod win {
         PlaybackStatusChanged(bool),
         PlaybackEnded,
         Seeked(u64),
-        RepeatChanged(model::RepeatMode),
+        RepeatChanged(RepeatMode),
         ShuffleChanged(bool),
     }
 
@@ -60,11 +61,11 @@ mod win {
         }
     }
 
-    fn to_smtc_repeat_mode(mode: model::RepeatMode) -> MediaPlaybackAutoRepeatMode {
+    fn to_smtc_repeat_mode(mode: RepeatMode) -> MediaPlaybackAutoRepeatMode {
         match mode {
-            model::RepeatMode::Off => MediaPlaybackAutoRepeatMode::None,
-            model::RepeatMode::All => MediaPlaybackAutoRepeatMode::List,
-            model::RepeatMode::One => MediaPlaybackAutoRepeatMode::Track,
+            RepeatMode::Off => MediaPlaybackAutoRepeatMode::None,
+            RepeatMode::All => MediaPlaybackAutoRepeatMode::List,
+            RepeatMode::One => MediaPlaybackAutoRepeatMode::Track,
         }
     }
 
@@ -193,12 +194,12 @@ mod win {
         let mut hidden_window: Option<HiddenWindow> = None;
         let mut cached_track: Option<TrackMetadata> = None;
         let mut cached_playing = false;
-        let mut cached_repeat = model::RepeatMode::Off;
+        let mut cached_repeat = RepeatMode::Off;
         let mut cached_shuffle = false;
         let mut cached_position_ms: u64 = 0;
 
         let apply_cached_state = |state: &mut SmtcState,
-                                  cached_repeat: model::RepeatMode,
+                                  cached_repeat: RepeatMode,
                                   cached_shuffle: bool,
                                   cached_track: &Option<TrackMetadata>,
                                   cached_position_ms: u64,
@@ -220,10 +221,10 @@ mod win {
         while let Ok(msg) = rx.recv() {
             match msg {
                 WindowsMediaMsg::AttachWindow(hwnd) => {
-                    if let Some(ref state) = smtc_state {
-                        if state.attached_hwnd == hwnd {
-                            continue;
-                        }
+                    if let Some(ref state) = smtc_state
+                        && state.attached_hwnd == hwnd
+                    {
+                        continue;
                     }
 
                     // Drop previous state and any hidden fallback window
@@ -450,9 +451,9 @@ mod win {
                 let args = args.ok()?;
                 let mode = args.RequestedAutoRepeatMode()?;
                 let repeat = match mode {
-                    MediaPlaybackAutoRepeatMode::Track => model::RepeatMode::One,
-                    MediaPlaybackAutoRepeatMode::List => model::RepeatMode::All,
-                    _ => model::RepeatMode::Off,
+                    MediaPlaybackAutoRepeatMode::Track => RepeatMode::One,
+                    MediaPlaybackAutoRepeatMode::List => RepeatMode::All,
+                    _ => RepeatMode::Off,
                 };
                 let _ = action_tx.send(PlayerAction::SetRepeat(repeat));
                 Ok(())
@@ -504,12 +505,11 @@ mod win {
         let thumb_file = path::thumbnail_cache_dir().join(format!("{}.jpg", key));
         if thumb_file.is_file() {
             let clean_path = thumb_file.to_string_lossy().to_string();
-            if let Ok(file_async) = StorageFile::GetFileFromPathAsync(&HSTRING::from(&clean_path)) {
-                if let Ok(file) = file_async.join() {
-                    if let Ok(stream) = RandomAccessStreamReference::CreateFromFile(&file) {
-                        let _ = state.updater.SetThumbnail(&stream);
-                    }
-                }
+            if let Ok(file_async) = StorageFile::GetFileFromPathAsync(&HSTRING::from(&clean_path))
+                && let Ok(file) = file_async.join()
+                && let Ok(stream) = RandomAccessStreamReference::CreateFromFile(&file)
+            {
+                let _ = state.updater.SetThumbnail(&stream);
             }
         }
 
@@ -569,11 +569,11 @@ mod win {
             let _ = self.worker_tx.send(WindowsMediaMsg::Seeked(position_ms));
         }
 
-        pub fn on_repeat_change(&self, mode: model::RepeatMode) {
+        pub fn on_repeat_change(&self, mode: RepeatMode) {
             let code = match mode {
-                model::RepeatMode::Off => 0,
-                model::RepeatMode::All => 1,
-                model::RepeatMode::One => 2,
+                RepeatMode::Off => 0,
+                RepeatMode::All => 1,
+                RepeatMode::One => 2,
             };
             self.inner.repeat_mode.store(code, Ordering::Relaxed);
             let _ = self.worker_tx.send(WindowsMediaMsg::RepeatChanged(mode));
@@ -593,6 +593,8 @@ pub use win::WindowsMediaControls;
 
 #[cfg(all(test, target_os = "windows"))]
 mod tests {
+    use cadence_definitions::RepeatMode;
+
     use super::*;
     use plugin::TrackMetadata;
 
@@ -613,7 +615,7 @@ mod tests {
         controls.on_playback_status_change(true);
         controls.on_position_change(5000);
         controls.on_seeked(6000);
-        controls.on_repeat_change(model::RepeatMode::One);
+        controls.on_repeat_change(RepeatMode::One);
         controls.on_shuffle_change(true);
         controls.on_playback_end();
     }

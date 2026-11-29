@@ -3,7 +3,6 @@ use iced::widget::{Space, Widget, column, container, pick_list, row, slider, tex
 use iced::{Alignment, Border, Color, Element, Length};
 
 use crate::message::Message;
-use crate::views::{from_cadence_view_mode, to_cadence_sort_dir, to_cadence_view_mode};
 use cadence_component::{self as component, Marquee, button, icons, styles, text};
 use cadence_font::Font;
 use cadence_theme::ThemeConfig;

@@ -1,3 +1,4 @@
+use cadence_definitions::SortDirection;
 use iced::Task;
 use iced::widget::operation::Animation;
 use iced::widget::operation::scrollable::{RelativeOffset, snap_to};
@@ -87,12 +88,12 @@ impl App {
                 let st = &mut self.settings.debug_state;
                 if st.sort_field == field {
                     st.sort_dir = match st.sort_dir {
-                        model::SortDirection::Ascending => model::SortDirection::Descending,
-                        model::SortDirection::Descending => model::SortDirection::Ascending,
+                        SortDirection::Ascending => SortDirection::Descending,
+                        SortDirection::Descending => SortDirection::Ascending,
                     };
                 } else {
                     st.sort_field = field;
-                    st.sort_dir = model::SortDirection::Ascending;
+                    st.sort_dir = SortDirection::Ascending;
                 }
                 Task::none()
             }
@@ -205,15 +206,16 @@ impl App {
                     async move {
                         tokio::task::spawn_blocking(move || {
                             let res = pm.set_extension_enabled(&id, enabled, &saved);
-                            if res.is_ok() && enabled {
-                                if let Some(ref meta) = track_meta {
-                                    pm.sync_playback_state_for_extension(
-                                        &id,
-                                        meta,
-                                        is_playing,
-                                        position_ms,
-                                    );
-                                }
+                            if res.is_ok()
+                                && enabled
+                                && let Some(ref meta) = track_meta
+                            {
+                                pm.sync_playback_state_for_extension(
+                                    &id,
+                                    meta,
+                                    is_playing,
+                                    position_ms,
+                                );
                             }
                             res.unwrap_or_else(|_| pm.snapshots())
                         })

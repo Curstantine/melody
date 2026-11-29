@@ -5,7 +5,6 @@ use iced::widget::{Space, Widget, column, container, pick_list, row, slider, tog
 use iced::{Alignment, Border, Element, Length};
 
 use crate::message::Message;
-use crate::views::{from_cadence_view_mode, to_cadence_view_mode};
 use config::{MAX_LYRICS_FONT_SIZE, MIN_LYRICS_FONT_SIZE};
 
 use super::*;
@@ -157,10 +156,10 @@ impl SettingsView {
         if !font_options.iter().any(|f| f == "Default") {
             font_options.insert(0, "Default".to_string());
         }
-        if let Some(active) = ctx.primary_font {
-            if !font_options.iter().any(|f| f == active) {
-                font_options.push(active.to_string());
-            }
+        if let Some(active) = ctx.primary_font
+            && !font_options.iter().any(|f| f == active)
+        {
+            font_options.push(active.to_string());
         }
 
         let font_selector = pick_list(
@@ -433,10 +432,10 @@ impl SettingsView {
         if !lyrics_font_options.iter().any(|f| f == "Default") {
             lyrics_font_options.insert(0, "Default".to_string());
         }
-        if let Some(active) = ctx.lyrics_font {
-            if !lyrics_font_options.iter().any(|f| f == active) {
-                lyrics_font_options.push(active.to_string());
-            }
+        if let Some(active) = ctx.lyrics_font
+            && !lyrics_font_options.iter().any(|f| f == active)
+        {
+            lyrics_font_options.push(active.to_string());
         }
 
         let lyrics_font_selector = pick_list(

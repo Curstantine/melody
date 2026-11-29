@@ -6,7 +6,7 @@ use iced::{Alignment, Element, Length};
 
 use crate::app::context_menu::TrackMenuContext;
 use crate::message::Message;
-use crate::queue::{QUEUE_ROW_HEIGHT, QueueStore, queue_window_for_start, queue_window_start};
+use ::queue::{QUEUE_ROW_HEIGHT, QueueStore, queue_window_for_start, queue_window_start};
 use model::{FieldLookup, format_template};
 
 use super::*;
@@ -93,10 +93,11 @@ impl PlaylistsView {
             .is_some_and(|(id, i, _)| id == playlist_id && i == index)
         {
             self.last_detail_click = None;
-        } else if let Some((id, i, t)) = self.last_detail_click {
-            if id == playlist_id && i > index {
-                self.last_detail_click = Some((id, i - 1, t));
-            }
+        } else if let Some((id, i, t)) = self.last_detail_click
+            && id == playlist_id
+            && i > index
+        {
+            self.last_detail_click = Some((id, i - 1, t));
         }
         true
     }
@@ -264,10 +265,10 @@ impl PlaylistsView {
                             .track_id
                             .and_then(|tid| self.detail_tracks.iter().find(|t| t.id == tid));
                         let lookup = |key: &str| -> Option<String> {
-                            if let Some(t) = track_row {
-                                if let Some(v) = t.lookup(key) {
-                                    return Some(v.into_owned());
-                                }
+                            if let Some(t) = track_row
+                                && let Some(v) = t.lookup(key)
+                            {
+                                return Some(v.into_owned());
                             }
                             match key {
                                 "title" => Some(item.title.clone()),

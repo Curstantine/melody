@@ -69,20 +69,20 @@ pub fn fetch_local_lyrics(track_path: &Path, artist: &str, title: &str) -> Optio
         track_path.display()
     );
 
-    if let Some(lrc_path) = find_sidecar_file(track_path, "lrc") {
-        if let Some(lyrics) = read_lyrics_file(&lrc_path) {
-            return Some(lyrics);
-        }
+    if let Some(lrc_path) = find_sidecar_file(track_path, "lrc")
+        && let Some(lyrics) = read_lyrics_file(&lrc_path)
+    {
+        return Some(lyrics);
     }
 
     if let Some(lyrics) = metadata::extract_lyrics(track_path) {
         return Some(lyrics);
     }
 
-    if let Some(txt_path) = find_sidecar_file(track_path, "txt") {
-        if let Some(lyrics) = read_lyrics_file(&txt_path) {
-            return Some(lyrics);
-        }
+    if let Some(txt_path) = find_sidecar_file(track_path, "txt")
+        && let Some(lyrics) = read_lyrics_file(&txt_path)
+    {
+        return Some(lyrics);
     }
 
     None

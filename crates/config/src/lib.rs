@@ -17,7 +17,7 @@ mod tests {
     use std::collections::BTreeMap;
     use std::path::PathBuf;
 
-    use cadence_definitions::ViewMode;
+    use cadence_definitions::{RepeatMode, ViewMode};
 
     use super::*;
     use crate::config::sanitize_tab_order;
@@ -183,7 +183,7 @@ mod tests {
         assert_eq!(st.settings_tab, SettingsTab::Appearance);
         assert_eq!(st.volume, 1.0);
         assert!(!st.is_shuffle);
-        assert_eq!(st.repeat_mode, model::RepeatMode::Off);
+        assert_eq!(st.repeat_mode, RepeatMode::Off);
         assert_eq!(st.albums_view_mode, ViewMode::Tile);
         assert_eq!(st.artists_view_mode, ViewMode::Tile);
         assert_eq!(st.playlists_view_mode, ViewMode::List);
@@ -203,7 +203,7 @@ mod tests {
             settings_tab: SettingsTab::Library,
             volume: 0.65,
             is_shuffle: true,
-            repeat_mode: model::RepeatMode::All,
+            repeat_mode: RepeatMode::All,
             albums_view_mode: ViewMode::List,
             artists_view_mode: ViewMode::List,
             playlists_view_mode: ViewMode::Tile,

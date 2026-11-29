@@ -214,10 +214,10 @@ impl App {
         {
             return Some(row.clone());
         }
-        if let Some(track) = &self.current_track {
-            if track.id == track_id {
-                return Some(TrackRow::from(track));
-            }
+        if let Some(track) = &self.current_track
+            && track.id == track_id
+        {
+            return Some(TrackRow::from(track));
         }
         if let Some(item) = self
             .playlists

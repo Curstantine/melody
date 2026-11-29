@@ -6,9 +6,10 @@ use iced::widget::{
 use iced::{Alignment, Element, Length};
 
 use cadence_component::{self as component, button, icons, styles, text};
+use cadence_definitions::ViewMode;
 use cadence_font::Font;
 use cadence_theme::ThemeConfig;
-use model::{PlaylistSortField, ViewMode, format_template};
+use model::{PlaylistSortField, format_template};
 
 use crate::message::Message;
 

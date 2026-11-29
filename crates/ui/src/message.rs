@@ -1,12 +1,13 @@
 use std::{path::PathBuf, sync::Arc};
 
 use crate::app::context_menu::{ContextMenuAction, TrackMenuContext};
+use cadence_definitions::{RepeatMode, ViewMode};
 use config::{PlaylistSection, SettingsTab, ViewTab};
 use db::ScanSummary;
 use metadata::AudioTechnicalInfo;
 use model::{
     AlbumSortField, AlbumSummary, ArtistSortField, ArtistSummary, PlaylistSortField,
-    PlaylistSummary, SortField, Track, TrackFilter, TrackRow, ViewMode,
+    PlaylistSummary, SortField, Track, TrackFilter, TrackRow,
 };
 use playlist::PlaylistResolution;
 use thumbnail::CacheStats;
@@ -36,7 +37,7 @@ pub enum Message {
     AudioTick,
     ToggleShuffle,
     ToggleRepeat,
-    SetRepeatMode(model::RepeatMode),
+    SetRepeatMode(RepeatMode),
     ToggleGapless(bool),
     SetOutputDevice(Option<String>),
     RefreshOutputDevices,

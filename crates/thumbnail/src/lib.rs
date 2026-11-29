@@ -38,10 +38,10 @@ pub fn compute_cache_key(track_path: &Path, res: Resolution) -> String {
 
     if let Ok(meta) = fs::metadata(track_path) {
         hasher.update(meta.len().to_le_bytes());
-        if let Ok(mtime) = meta.modified() {
-            if let Ok(duration) = mtime.duration_since(std::time::UNIX_EPOCH) {
-                hasher.update(duration.as_millis().to_le_bytes());
-            }
+        if let Ok(mtime) = meta.modified()
+            && let Ok(duration) = mtime.duration_since(std::time::UNIX_EPOCH)
+        {
+            hasher.update(duration.as_millis().to_le_bytes());
         }
     }
 
@@ -63,12 +63,11 @@ pub fn get_or_create(track_path: &Path, res: Resolution) -> Option<Vec<u8>> {
     let thumb_file = cache_dir.join(format!("{}.jpg", cache_key));
     let none_marker = cache_dir.join(format!("{}.none", cache_key));
 
-    if thumb_file.is_file() {
-        if let Ok(bytes) = fs::read(&thumb_file) {
-            if !bytes.is_empty() {
-                return Some(bytes);
-            }
-        }
+    if thumb_file.is_file()
+        && let Ok(bytes) = fs::read(&thumb_file)
+        && !bytes.is_empty()
+    {
+        return Some(bytes);
     }
 
     if none_marker.is_file() {
@@ -150,12 +149,11 @@ pub fn get_or_create_blurred(track_path: &Path, low_cover_bytes: Option<&[u8]>) 
     let cache_key = compute_cache_key(track_path, Resolution::Low);
     let blur_file = cache_dir.join(format!("{}_blur.jpg", cache_key));
 
-    if blur_file.is_file() {
-        if let Ok(bytes) = fs::read(&blur_file) {
-            if !bytes.is_empty() {
-                return Some(bytes);
-            }
-        }
+    if blur_file.is_file()
+        && let Ok(bytes) = fs::read(&blur_file)
+        && !bytes.is_empty()
+    {
+        return Some(bytes);
     }
 
     let owned_cover;
@@ -216,15 +214,15 @@ pub fn get_thumbnail_cache_stats() -> CacheStats {
     let mut file_count = 0;
     let mut total_bytes = 0;
 
-    if dir.is_dir() {
-        if let Ok(entries) = fs::read_dir(dir) {
-            for entry in entries.flatten() {
-                if let Ok(meta) = entry.metadata() {
-                    if meta.is_file() {
-                        file_count += 1;
-                        total_bytes += meta.len();
-                    }
-                }
+    if dir.is_dir()
+        && let Ok(entries) = fs::read_dir(dir)
+    {
+        for entry in entries.flatten() {
+            if let Ok(meta) = entry.metadata()
+                && meta.is_file()
+            {
+                file_count += 1;
+                total_bytes += meta.len();
             }
         }
     }

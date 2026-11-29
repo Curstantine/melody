@@ -6,12 +6,10 @@ use std::{
 
 use super::ScrollOffset;
 
+use cadence_definitions::{SortDirection, ViewMode};
 use iced::widget::{Space, Widget, column, container, image, row, scrollable};
 use iced::{Alignment, Element, Length};
-use model::{
-    AlbumSortField, AlbumSummary, SortDirection, TrackFilter, ViewMode, format_duration,
-    format_template,
-};
+use model::{AlbumSortField, AlbumSummary, TrackFilter, format_duration, format_template};
 
 use crate::message::Message;
 use cadence_component::{self as component, cmp_case_insensitive_fast, icons, styles};

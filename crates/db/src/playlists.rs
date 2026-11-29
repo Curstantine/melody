@@ -194,17 +194,17 @@ impl LibraryDatabase {
         let mut tracks = Vec::new();
         for entry in &parsed.entries {
             let resolved = entry.resolved_path.to_string_lossy().to_string();
-            if let Some(id) = id_map.get(&resolved).copied() {
-                if let Some(row) = rows.get(&id) {
-                    items.push(PlaylistItem {
-                        title: row.title.clone(),
-                        artist: row.display_artist().to_string(),
-                        duration_label: row.duration_label.to_string(),
-                        track_id: Some(id),
-                    });
-                    tracks.push(row.clone());
-                    continue;
-                }
+            if let Some(id) = id_map.get(&resolved).copied()
+                && let Some(row) = rows.get(&id)
+            {
+                items.push(PlaylistItem {
+                    title: row.title.clone(),
+                    artist: row.display_artist().to_string(),
+                    duration_label: row.duration_label.to_string(),
+                    track_id: Some(id),
+                });
+                tracks.push(row.clone());
+                continue;
             }
 
             let title = entry

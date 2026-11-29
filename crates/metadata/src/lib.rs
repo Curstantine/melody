@@ -234,10 +234,10 @@ pub fn extract_metadata(path: &Path) -> Result<NewTrack, MetadataError> {
 }
 
 pub fn sanitize_tag_bytes(bytes: &[u8]) -> String {
-    if !bytes.contains(&0) {
-        if let Ok(valid) = std::str::from_utf8(bytes) {
-            return valid.trim().to_string();
-        }
+    if !bytes.contains(&0)
+        && let Ok(valid) = std::str::from_utf8(bytes)
+    {
+        return valid.trim().to_string();
     }
 
     let filtered: Vec<u8> = bytes.iter().copied().filter(|&b| b != 0).collect();
@@ -280,14 +280,12 @@ pub fn sanitize_tag_bytes(bytes: &[u8]) -> String {
 fn parse_year(val: &str) -> Option<u32> {
     let s = val.trim();
     for window in s.as_bytes().windows(4) {
-        if window.iter().all(|b| b.is_ascii_digit()) {
-            if let Ok(y_str) = std::str::from_utf8(window) {
-                if let Ok(y) = y_str.parse::<u32>() {
-                    if (1800..=2100).contains(&y) {
-                        return Some(y);
-                    }
-                }
-            }
+        if window.iter().all(|b| b.is_ascii_digit())
+            && let Ok(y_str) = std::str::from_utf8(window)
+            && let Ok(y) = y_str.parse::<u32>()
+            && (1800..=2100).contains(&y)
+        {
+            return Some(y);
         }
     }
     None
@@ -336,10 +334,8 @@ pub fn extract_cover_art(path: &Path) -> Option<Vec<u8>> {
         .map(|e| e.eq_ignore_ascii_case("flac"))
         .unwrap_or(false);
 
-    if is_flac {
-        if let Some(art) = extract_flac_picture(path) {
-            return Some(art);
-        }
+    if is_flac && let Some(art) = extract_flac_picture(path) {
+        return Some(art);
     }
 
     #[cfg(feature = "ffmpeg")]
@@ -352,10 +348,8 @@ pub fn extract_cover_art(path: &Path) -> Option<Vec<u8>> {
         return Some(art);
     }
 
-    if !is_flac {
-        if let Some(art) = extract_flac_picture(path) {
-            return Some(art);
-        }
+    if !is_flac && let Some(art) = extract_flac_picture(path) {
+        return Some(art);
     }
 
     if let Some(art) = extract_id3_picture(path) {
@@ -534,14 +528,14 @@ fn extract_id3_picture(path: &Path) -> Option<Vec<u8>> {
         if frame_id == b"APIC" {
             if frame_len <= 35 * 1024 * 1024 {
                 let mut frame_data = vec![0u8; frame_len as usize];
-                if file.read_exact(&mut frame_data).is_ok() {
-                    if let Some((pic_type, img_data)) = parse_apic_frame(&frame_data) {
-                        if pic_type == 3 {
-                            return Some(img_data);
-                        }
-                        if fallback_data.is_none() {
-                            fallback_data = Some(img_data);
-                        }
+                if file.read_exact(&mut frame_data).is_ok()
+                    && let Some((pic_type, img_data)) = parse_apic_frame(&frame_data)
+                {
+                    if pic_type == 3 {
+                        return Some(img_data);
+                    }
+                    if fallback_data.is_none() {
+                        fallback_data = Some(img_data);
                     }
                 }
             } else {
@@ -618,39 +612,38 @@ fn extract_directory_cover_art(path: &Path) -> Option<Vec<u8>> {
 
     for candidate in candidates {
         let img_path = parent.join(candidate);
-        if img_path.is_file() {
-            if let Ok(bytes) = std::fs::read(&img_path) {
-                if !bytes.is_empty() {
-                    return Some(bytes);
-                }
-            }
+        if img_path.is_file()
+            && let Ok(bytes) = std::fs::read(&img_path)
+            && !bytes.is_empty()
+        {
+            return Some(bytes);
         }
     }
 
     if let Ok(entries) = std::fs::read_dir(parent) {
         for entry in entries.flatten() {
-            if let Ok(file_type) = entry.file_type() {
-                if file_type.is_file() {
-                    let file_name = entry.file_name();
-                    let name_str = file_name.to_string_lossy().to_lowercase();
-                    let is_standard_name = candidates.iter().any(|c| name_str == *c)
-                        || name_str.starts_with("cover.")
-                        || name_str.starts_with("folder.")
-                        || name_str.starts_with("front.")
-                        || name_str.starts_with("album.")
-                        || name_str.starts_with("art.");
+            if let Ok(file_type) = entry.file_type()
+                && file_type.is_file()
+            {
+                let file_name = entry.file_name();
+                let name_str = file_name.to_string_lossy().to_lowercase();
+                let is_standard_name = candidates.iter().any(|c| name_str == *c)
+                    || name_str.starts_with("cover.")
+                    || name_str.starts_with("folder.")
+                    || name_str.starts_with("front.")
+                    || name_str.starts_with("album.")
+                    || name_str.starts_with("art.");
 
-                    let has_img_ext = name_str.ends_with(".jpg")
-                        || name_str.ends_with(".jpeg")
-                        || name_str.ends_with(".png");
+                let has_img_ext = name_str.ends_with(".jpg")
+                    || name_str.ends_with(".jpeg")
+                    || name_str.ends_with(".png");
 
-                    if is_standard_name && has_img_ext {
-                        if let Ok(bytes) = std::fs::read(entry.path()) {
-                            if !bytes.is_empty() {
-                                return Some(bytes);
-                            }
-                        }
-                    }
+                if is_standard_name
+                    && has_img_ext
+                    && let Ok(bytes) = std::fs::read(entry.path())
+                    && !bytes.is_empty()
+                {
+                    return Some(bytes);
                 }
             }
         }

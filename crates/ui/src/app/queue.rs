@@ -1,9 +1,10 @@
 use std::path::PathBuf;
 
+use cadence_definitions::SortDirection;
 use iced::Task;
 use iced::widget::operation::Animation;
 use iced::widget::operation::scrollable::{RelativeOffset, snap_to};
-use model::{SortDirection, SortField, TrackFilter, TrackRow};
+use model::{SortField, TrackFilter, TrackRow};
 use playlist::{PlaylistEntry, write_m3u};
 use tracing::warn;
 
@@ -130,32 +131,31 @@ impl App {
                     &self.queues,
                 );
                 let snap = self.snap_queue_to_current();
-                if self.current_track.is_none() {
-                    if let Some(track_row) = self
+                if self.current_track.is_none()
+                    && let Some(track_row) = self
                         .queues
                         .active_queue()
                         .and_then(|q| q.current_track())
                         .cloned()
-                    {
-                        let db = self.db.clone();
-                        let restore_track = Task::perform(
-                            async move { db.get_track_by_id(track_row.id).await.unwrap_or(None) },
-                            |res| Message::TrackResolvedForRestore(Box::new(res)),
-                        );
-                        return Task::batch([snap, restore_track]);
-                    }
+                {
+                    let db = self.db.clone();
+                    let restore_track = Task::perform(
+                        async move { db.get_track_by_id(track_row.id).await.unwrap_or(None) },
+                        |res| Message::TrackResolvedForRestore(Box::new(res)),
+                    );
+                    return Task::batch([snap, restore_track]);
                 }
                 snap
             }
             Message::QueueScrolled(viewport) => {
                 let scroll_y = viewport.absolute_offset().y;
-                if let Some(queue) = self.queues.active_queue() {
-                    if self.playlists.on_queue_scroll_offset(scroll_y, queue.len()) {
-                        self.playlists.recompute_rendered_queue(
-                            &self.layout_manager.current_template.view_formats.queue,
-                            &self.queues,
-                        );
-                    }
+                if let Some(queue) = self.queues.active_queue()
+                    && self.playlists.on_queue_scroll_offset(scroll_y, queue.len())
+                {
+                    self.playlists.recompute_rendered_queue(
+                        &self.layout_manager.current_template.view_formats.queue,
+                        &self.queues,
+                    );
                 }
                 Task::none()
             }
@@ -226,10 +226,10 @@ impl App {
                 )
             }
             Message::QueueRemoveTrack { queue_id, index } => {
-                if self.queues.active == Some(queue_id) {
-                    if let Some(queue) = self.queues.active_queue_mut() {
-                        queue.remove(index);
-                    }
+                if self.queues.active == Some(queue_id)
+                    && let Some(queue) = self.queues.active_queue_mut()
+                {
+                    queue.remove(index);
                 }
                 self.queues.touch_active_summary();
                 self.playlists.recompute_rendered_queue(
@@ -252,10 +252,10 @@ impl App {
                 // Double-click plays; cancel any handle-drag in progress.
                 self.dragging_queue_track = None;
                 self.drag_queue_order_changed = false;
-                if self.queues.active == Some(queue_id) {
-                    if let Some(queue) = self.queues.active_queue_mut() {
-                        queue.set_current(index);
-                    }
+                if self.queues.active == Some(queue_id)
+                    && let Some(queue) = self.queues.active_queue_mut()
+                {
+                    queue.set_current(index);
                 }
                 self.queues.touch_active_summary();
                 let track_id = self
@@ -291,25 +291,24 @@ impl App {
             }
             Message::QueueDraggedOver { queue_id, index } => {
                 // Live-reorder while held, mirroring tab-bar dragging.
-                if let Some((drag_id, drag_index)) = self.dragging_queue_track {
-                    if drag_id == queue_id
-                        && drag_index != index
-                        && self.queues.active == Some(queue_id)
-                    {
-                        let moved = self
-                            .queues
-                            .active_queue_mut()
-                            .is_some_and(|q| index < q.len() && q.move_track_to(drag_index, index));
-                        if moved {
-                            self.dragging_queue_track = Some((queue_id, index));
-                            self.drag_queue_order_changed = true;
-                            self.playlists.selected_queue_track = Some((queue_id, index));
-                            self.queues.touch_active_summary();
-                            self.playlists.recompute_rendered_queue(
-                                &self.layout_manager.current_template.view_formats.queue,
-                                &self.queues,
-                            );
-                        }
+                if let Some((drag_id, drag_index)) = self.dragging_queue_track
+                    && drag_id == queue_id
+                    && drag_index != index
+                    && self.queues.active == Some(queue_id)
+                {
+                    let moved = self
+                        .queues
+                        .active_queue_mut()
+                        .is_some_and(|q| index < q.len() && q.move_track_to(drag_index, index));
+                    if moved {
+                        self.dragging_queue_track = Some((queue_id, index));
+                        self.drag_queue_order_changed = true;
+                        self.playlists.selected_queue_track = Some((queue_id, index));
+                        self.queues.touch_active_summary();
+                        self.playlists.recompute_rendered_queue(
+                            &self.layout_manager.current_template.view_formats.queue,
+                            &self.queues,
+                        );
                     }
                 }
                 Task::none()
@@ -390,7 +389,7 @@ impl App {
     pub(super) fn step_active_queue(&mut self, forward: bool) -> Option<i64> {
         let position_seed = self.position_ms;
         let is_shuffle = self.is_shuffle;
-        let repeat_all = self.repeat_mode == model::RepeatMode::All;
+        let repeat_all = self.repeat_mode == cadence_definitions::RepeatMode::All;
         let queue = self.queues.active_queue_mut()?;
         if queue.is_empty() {
             return None;

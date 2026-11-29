@@ -561,14 +561,9 @@ impl PluginManager {
         }
     }
 
-    pub fn on_repeat_change(&self, mode: model::RepeatMode) {
-        let ext_mode = match mode {
-            model::RepeatMode::Off => RepeatMode::Off,
-            model::RepeatMode::All => RepeatMode::All,
-            model::RepeatMode::One => RepeatMode::One,
-        };
+    pub fn on_repeat_change(&self, mode: RepeatMode) {
         for handle in self.playback_event_handles() {
-            handle.send_event(ExtensionRequest::OnRepeatChange { mode: ext_mode });
+            handle.send_event(ExtensionRequest::OnRepeatChange { mode });
         }
     }
 

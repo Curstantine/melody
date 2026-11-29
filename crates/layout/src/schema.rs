@@ -651,15 +651,15 @@ fn parse_size_prop(node: &kdl::KdlNode, prop_name: &str) -> Option<SizeConstrain
 
     // Check generic `fill=true` or `fill=2`
     if let Some(fill_val) = node.get("fill") {
-        if let Some(b) = fill_val.as_bool() {
-            if b {
-                return Some(SizeConstraint::Fill);
-            }
+        if let Some(b) = fill_val.as_bool()
+            && b
+        {
+            return Some(SizeConstraint::Fill);
         }
-        if let Some(i) = fill_val.as_integer() {
-            if i > 0 {
-                return Some(SizeConstraint::FillPortion(i as u16));
-            }
+        if let Some(i) = fill_val.as_integer()
+            && i > 0
+        {
+            return Some(SizeConstraint::FillPortion(i as u16));
         }
     }
 

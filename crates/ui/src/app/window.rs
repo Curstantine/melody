@@ -61,7 +61,7 @@ impl App {
                         Task::batch([save_task, load_task, scroll_task])
                     }
                     ViewTab::Artists => {
-                        let load_task = if self.artists.is_empty() {
+                        if self.artists.is_empty() {
                             let db = self.db.clone();
                             let load_task = Task::perform(
                                 async move { db.get_artists().await.unwrap_or_default() },
@@ -74,15 +74,14 @@ impl App {
                                 &self.layout_manager.current_template.view_formats.artists,
                             );
                             Task::batch([save_task, scroll_task])
-                        };
-                        load_task
+                        }
                     }
                     ViewTab::Settings => {
                         let mut tasks = vec![save_task, self.load_storage_stats_task()];
-                        if self.settings.active_tab == SettingsTab::Appearance {
-                            if let Some(font_task) = self.ensure_fonts_task() {
-                                tasks.push(font_task);
-                            }
+                        if self.settings.active_tab == SettingsTab::Appearance
+                            && let Some(font_task) = self.ensure_fonts_task()
+                        {
+                            tasks.push(font_task);
                         }
                         Task::batch(tasks)
                     }
@@ -109,17 +108,16 @@ impl App {
             }
 
             Message::TabDraggedOver(target_tab) => {
-                if let Some(dragged) = self.dragging_tab {
-                    if dragged != target_tab {
-                        if let (Some(drag_idx), Some(target_idx)) = (
-                            self.tab_order.iter().position(|&t| t == dragged),
-                            self.tab_order.iter().position(|&t| t == target_tab),
-                        ) {
-                            self.tab_order.remove(drag_idx);
-                            self.tab_order.insert(target_idx, dragged);
-                            self.drag_order_changed = true;
-                        }
-                    }
+                if let Some(dragged) = self.dragging_tab
+                    && dragged != target_tab
+                    && let (Some(drag_idx), Some(target_idx)) = (
+                        self.tab_order.iter().position(|&t| t == dragged),
+                        self.tab_order.iter().position(|&t| t == target_tab),
+                    )
+                {
+                    self.tab_order.remove(drag_idx);
+                    self.tab_order.insert(target_idx, dragged);
+                    self.drag_order_changed = true;
                 }
                 Task::none()
             }
@@ -273,11 +271,11 @@ impl App {
                     let media_controls = self.media_controls.clone();
                     tasks.push(
                         iced::window::run(id, move |window| {
-                            if let Ok(handle) = window.window_handle() {
-                                if let RawWindowHandle::Win32(win32) = handle.as_raw() {
-                                    let hwnd = win32.hwnd.get();
-                                    media_controls.attach_window(hwnd);
-                                }
+                            if let Ok(handle) = window.window_handle()
+                                && let RawWindowHandle::Win32(win32) = handle.as_raw()
+                            {
+                                let hwnd = win32.hwnd.get();
+                                media_controls.attach_window(hwnd);
                             }
                         })
                         .discard(),

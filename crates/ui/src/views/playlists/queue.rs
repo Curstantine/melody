@@ -4,7 +4,7 @@ use cadence_theme::ThemeConfig;
 use iced::widget::{Space, Widget, column, row, text_input};
 use iced::{Alignment, Element, Length};
 
-use crate::queue::{QUEUE_ROW_HEIGHT, QueueStore, queue_window_for_start, queue_window_start};
+use ::queue::{QUEUE_ROW_HEIGHT, QueueStore, queue_window_for_start, queue_window_start};
 use model::format_template;
 
 use crate::message::Message;
