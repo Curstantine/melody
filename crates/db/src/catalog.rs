@@ -1,4 +1,4 @@
-use model::{format_duration, intern, AlbumSummary, ArtistSummary};
+use model::{AlbumSummary, ArtistSummary, format_duration, intern};
 
 use crate::{DbError, LibraryCounts, LibraryDatabase};
 

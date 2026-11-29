@@ -1,5 +1,5 @@
 use melody_extension_sdk::{
-    host, register_extension, Extension, HttpMethod, HttpRequest, SettingsMap, TrackInfo,
+    Extension, HttpMethod, HttpRequest, SettingsMap, TrackInfo, host, register_extension,
 };
 use serde_json::json;
 

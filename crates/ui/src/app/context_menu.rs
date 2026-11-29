@@ -1,18 +1,120 @@
 use std::path::PathBuf;
+use std::sync::Arc;
 
-use iced::widget::{column, container, mouse_area, row, Space, Widget};
-use iced::{Alignment, Color, Element, Length, Task};
-use model::{SortDirection, SortField, TrackFilter, TrackRow};
+use iced::widget::{Space, Widget, column, row};
+use iced::{Alignment, Color, Element, Length, Point, Task};
+use model::{
+    AlbumSummary, ArtistSummary, PlaylistSummary, SortDirection, SortField, TrackFilter, TrackRow,
+};
 
 use crate::message::{Message, PlaylistOpenIntent};
 use ::queue::DEFAULT_QUEUE_NAME;
-use component::{
-    button, icons, styles, ContextMenuAction, ContextMenuState, ContextMenuTarget, TrackMenuContext,
+use cadence_component::{
+    MenuEntry, button, icons, modal, render_context_menu, styles, truncate_label,
 };
+use cadence_theme::ThemeConfig;
 use config::{PlaylistSection, ViewTab};
-use theme::ThemeConfig;
 
 use super::*;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TrackMenuContext {
+    Library,
+    Playlist { playlist_id: i64, index: usize },
+    Queue { queue_id: u64, index: usize },
+    PlayerBar,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ContextMenuSubmenu {
+    Playlists,
+}
+
+#[derive(Clone, Debug)]
+pub struct ContextMenuState {
+    pub position: Point,
+    pub target: ContextMenuTarget,
+    pub submenu: Option<ContextMenuSubmenu>,
+}
+
+#[derive(Clone, Debug)]
+pub enum ContextMenuTarget {
+    Track {
+        track: TrackRow,
+        context: TrackMenuContext,
+    },
+    Album(AlbumSummary),
+    Artist(ArtistSummary),
+    Playlist(PlaylistSummary),
+    Queue {
+        id: u64,
+        name: String,
+    },
+}
+
+#[derive(Clone, Debug)]
+pub enum ContextMenuAction {
+    Close,
+    ToggleSubmenu(Option<ContextMenuSubmenu>),
+    // Track actions
+    PlayTrack(i64),
+    PlayPlaylistItem {
+        playlist_id: i64,
+        index: usize,
+    },
+    PlayNextTrack(TrackRow),
+    AddTrackToQueue(TrackRow),
+    GoToAlbum(Arc<str>),
+    GoToArtist(Arc<str>),
+    RemoveFromPlaylist {
+        playlist_id: i64,
+        index: usize,
+    },
+    RemoveFromQueue {
+        queue_id: u64,
+        index: usize,
+    },
+    RevealInFileManager(String),
+    // Album actions
+    PlayAlbum {
+        album: Arc<str>,
+        shuffle: bool,
+    },
+    PlayNextAlbum(AlbumSummary),
+    AddAlbumToQueue(AlbumSummary),
+    // Artist actions
+    PlayArtist {
+        artist: Arc<str>,
+        shuffle: bool,
+    },
+    PlayNextArtist(ArtistSummary),
+    AddArtistToQueue(ArtistSummary),
+    // Playlist actions
+    PlayPlaylist(i64),
+    PlayNextPlaylist(i64),
+    AddPlaylistToQueue(i64),
+    RenamePlaylist(i64),
+    DeletePlaylist(i64),
+    // Queue actions
+    PlayQueue(u64),
+    DeleteQueue(u64),
+    // Submenu actions
+    NewPlaylistWithTrack(TrackRow),
+    NewPlaylistWithAlbum(AlbumSummary),
+    NewPlaylistWithArtist(ArtistSummary),
+    AddTrackToPlaylist {
+        track: TrackRow,
+        playlist_id: i64,
+    },
+    AddAlbumToPlaylist {
+        album: AlbumSummary,
+        playlist_id: i64,
+    },
+    AddArtistToPlaylist {
+        artist: ArtistSummary,
+        playlist_id: i64,
+    },
+}
 
 impl App {
     pub(super) fn handle_context_menu_message(&mut self, message: Message) -> Task<Message> {
@@ -486,6 +588,22 @@ impl App {
         }
     }
 
+    pub(super) fn render_context_menu<'a>(
+        &'a self,
+        menu: &'a ContextMenuState,
+        theme_cfg: &'a ThemeConfig,
+    ) -> Element<'a, Message> {
+        let entries = build_context_menu_entries(menu, &self.playlists.playlists);
+        render_context_menu(
+            menu.position,
+            entries,
+            theme_cfg,
+            self.fonts.ui.font(),
+            self.window_size,
+            Message::ContextMenu(ContextMenuAction::Close),
+        )
+    }
+
     pub(super) fn render_duplicate_prompt<'a>(
         &'a self,
         prompt: &'a DuplicatePromptState,
@@ -515,36 +633,25 @@ impl App {
             ),
         };
 
-        let backdrop = mouse_area(
-            container(Space::new())
-                .width(Length::Fill)
-                .height(Length::Fill)
-                .style(|_| container::Style {
-                    background: Some(Background::Color(Color::from_rgba(0.0, 0.0, 0.0, 0.6))),
-                    ..Default::default()
-                }),
-        )
-        .on_press(Message::CancelDuplicatePrompt);
-
-        let font = self.fonts.ui_font();
+        let font = self.fonts.ui.font();
         let dialog_content = column![
             row![
                 icons::icon(icons::DISC_SVG, 16.0, theme_cfg.primary),
                 Space::new().width(8),
-                component::text(font, header)
+                cadence_component::text(font, header)
                     .size(font.px(14.0))
                     .color(theme_cfg.text),
             ]
             .align_y(Alignment::Center),
             Space::new().height(12),
-            component::text(font, message_text)
+            cadence_component::text(font, message_text)
                 .size(font.px(12.0))
                 .color(theme_cfg.text_muted),
             Space::new().height(20),
             row![
                 Space::new().width(Length::Fill),
                 button(
-                    component::text(font, "Cancel")
+                    cadence_component::text(font, "Cancel")
                         .size(font.px(12.0))
                         .color(theme_cfg.text_muted)
                 )
@@ -553,7 +660,7 @@ impl App {
                 .on_press(Message::CancelDuplicatePrompt),
                 Space::new().width(8),
                 button(
-                    component::text(font, "Add anyway")
+                    cadence_component::text(font, "Add anyway")
                         .size(font.px(12.0))
                         .color(Color::WHITE)
                 )
@@ -563,16 +670,304 @@ impl App {
             ]
             .align_y(Alignment::Center),
         ]
-        .width(Length::Fixed(380.0));
+        .width(Length::Fill);
 
-        let dialog_box = container(dialog_content)
-            .padding(20)
-            .style(styles::dialog_container(theme_cfg));
-
-        let centered_dialog = iced::widget::center(dialog_box)
-            .width(Length::Fill)
-            .height(Length::Fill);
-
-        iced::widget::stack([backdrop.boxed(), centered_dialog.boxed()]).boxed()
+        modal(
+            theme_cfg,
+            dialog_content.boxed(),
+            380.0,
+            Message::CancelDuplicatePrompt,
+        )
     }
+}
+
+fn build_playlists_submenu<'a>(
+    target: &'a ContextMenuTarget,
+    playlists: &'a [PlaylistSummary],
+) -> Vec<MenuEntry<'a, Message>> {
+    let mut sub_entries = vec![MenuEntry::header("Playlists"), MenuEntry::separator()];
+
+    let new_playlist_action = match target {
+        ContextMenuTarget::Track { track, .. } => {
+            ContextMenuAction::NewPlaylistWithTrack(track.clone())
+        }
+        ContextMenuTarget::Album(album) => ContextMenuAction::NewPlaylistWithAlbum(album.clone()),
+        ContextMenuTarget::Artist(artist) => {
+            ContextMenuAction::NewPlaylistWithArtist(artist.clone())
+        }
+        _ => ContextMenuAction::Close,
+    };
+
+    sub_entries.push(MenuEntry::item(
+        icons::PLUS_SVG,
+        "New playlist...",
+        Message::ContextMenu(new_playlist_action),
+    ));
+    sub_entries.push(MenuEntry::separator());
+
+    if playlists.is_empty() {
+        sub_entries.push(MenuEntry::muted_note("No playlists yet"));
+    } else {
+        for p in playlists {
+            let action = match target {
+                ContextMenuTarget::Track { track, .. } => ContextMenuAction::AddTrackToPlaylist {
+                    track: track.clone(),
+                    playlist_id: p.id,
+                },
+                ContextMenuTarget::Album(album) => ContextMenuAction::AddAlbumToPlaylist {
+                    album: album.clone(),
+                    playlist_id: p.id,
+                },
+                ContextMenuTarget::Artist(artist) => ContextMenuAction::AddArtistToPlaylist {
+                    artist: artist.clone(),
+                    playlist_id: p.id,
+                },
+                _ => ContextMenuAction::Close,
+            };
+
+            sub_entries.push(MenuEntry::item(
+                icons::PLAYLIST_SVG,
+                format!("{} ({})", truncate_label(&p.name, 14), p.track_count),
+                Message::ContextMenu(action),
+            ));
+        }
+    }
+
+    sub_entries
+}
+
+fn build_context_menu_entries<'a>(
+    menu: &'a ContextMenuState,
+    playlists: &'a [PlaylistSummary],
+) -> Vec<MenuEntry<'a, Message>> {
+    let mut entries = Vec::new();
+    let submenu_open = menu.submenu == Some(ContextMenuSubmenu::Playlists);
+    let submenu_toggle = Message::ContextMenu(if submenu_open {
+        ContextMenuAction::ToggleSubmenu(None)
+    } else {
+        ContextMenuAction::ToggleSubmenu(Some(ContextMenuSubmenu::Playlists))
+    });
+
+    match &menu.target {
+        ContextMenuTarget::Track { track, context } => {
+            entries.push(MenuEntry::header(track.title.as_str()));
+            entries.push(MenuEntry::separator());
+
+            let play_action = match context {
+                TrackMenuContext::Playlist { playlist_id, index } => {
+                    ContextMenuAction::PlayPlaylistItem {
+                        playlist_id: *playlist_id,
+                        index: *index,
+                    }
+                }
+                _ => ContextMenuAction::PlayTrack(track.id),
+            };
+            entries.push(MenuEntry::item(
+                icons::PLAY_SVG,
+                "Play",
+                Message::ContextMenu(play_action),
+            ));
+            entries.push(MenuEntry::item(
+                icons::NEXT_SVG,
+                "Play next",
+                Message::ContextMenu(ContextMenuAction::PlayNextTrack(track.clone())),
+            ));
+            entries.push(MenuEntry::item(
+                icons::QUEUE_SVG,
+                "Add to queue",
+                Message::ContextMenu(ContextMenuAction::AddTrackToQueue(track.clone())),
+            ));
+            entries.push(MenuEntry::submenu(
+                icons::PLAYLIST_SVG,
+                "Add to playlist",
+                submenu_open,
+                submenu_toggle,
+                build_playlists_submenu(&menu.target, playlists),
+            ));
+
+            if !track.album.is_empty() || !track.artist.is_empty() {
+                entries.push(MenuEntry::separator());
+            }
+            if !track.album.is_empty() {
+                entries.push(MenuEntry::item(
+                    icons::ALBUM_SVG,
+                    format!("Go to album \"{}\"", truncate_label(&track.album, 14)),
+                    Message::ContextMenu(ContextMenuAction::GoToAlbum(track.album.clone())),
+                ));
+            }
+            if !track.artist.is_empty() {
+                entries.push(MenuEntry::item(
+                    icons::USER_AVATAR_SVG,
+                    format!("Go to artist \"{}\"", truncate_label(&track.artist, 14)),
+                    Message::ContextMenu(ContextMenuAction::GoToArtist(track.artist.clone())),
+                ));
+            }
+
+            if !track.file_path.is_empty() {
+                entries.push(MenuEntry::separator());
+                entries.push(MenuEntry::item(
+                    icons::FOLDER_SVG,
+                    "Reveal in file manager",
+                    Message::ContextMenu(ContextMenuAction::RevealInFileManager(
+                        track.file_path.to_string(),
+                    )),
+                ));
+            }
+
+            match context {
+                TrackMenuContext::Playlist { playlist_id, index } => {
+                    entries.push(MenuEntry::separator());
+                    entries.push(MenuEntry::danger_item(
+                        icons::TRASH_SVG,
+                        "Remove from playlist",
+                        Message::ContextMenu(ContextMenuAction::RemoveFromPlaylist {
+                            playlist_id: *playlist_id,
+                            index: *index,
+                        }),
+                    ));
+                }
+                TrackMenuContext::Queue { queue_id, index } => {
+                    entries.push(MenuEntry::separator());
+                    entries.push(MenuEntry::danger_item(
+                        icons::TRASH_SVG,
+                        "Remove from queue",
+                        Message::ContextMenu(ContextMenuAction::RemoveFromQueue {
+                            queue_id: *queue_id,
+                            index: *index,
+                        }),
+                    ));
+                }
+                _ => {}
+            }
+        }
+        ContextMenuTarget::Album(album) => {
+            entries.push(MenuEntry::header(album.album.as_ref()));
+            entries.push(MenuEntry::separator());
+            entries.push(MenuEntry::item(
+                icons::PLAY_SVG,
+                "Play album",
+                Message::ContextMenu(ContextMenuAction::PlayAlbum {
+                    album: album.album.clone(),
+                    shuffle: false,
+                }),
+            ));
+            entries.push(MenuEntry::item(
+                icons::SHUFFLE_SVG,
+                "Shuffle album",
+                Message::ContextMenu(ContextMenuAction::PlayAlbum {
+                    album: album.album.clone(),
+                    shuffle: true,
+                }),
+            ));
+            entries.push(MenuEntry::item(
+                icons::NEXT_SVG,
+                "Play next",
+                Message::ContextMenu(ContextMenuAction::PlayNextAlbum(album.clone())),
+            ));
+            entries.push(MenuEntry::item(
+                icons::QUEUE_SVG,
+                "Add album to queue",
+                Message::ContextMenu(ContextMenuAction::AddAlbumToQueue(album.clone())),
+            ));
+            entries.push(MenuEntry::submenu(
+                icons::PLAYLIST_SVG,
+                "Add to playlist",
+                submenu_open,
+                submenu_toggle,
+                build_playlists_submenu(&menu.target, playlists),
+            ));
+            if !album.artist.is_empty() {
+                entries.push(MenuEntry::separator());
+                entries.push(MenuEntry::item(
+                    icons::USER_AVATAR_SVG,
+                    format!("Go to artist \"{}\"", truncate_label(&album.artist, 14)),
+                    Message::ContextMenu(ContextMenuAction::GoToArtist(album.artist.clone())),
+                ));
+            }
+        }
+        ContextMenuTarget::Artist(artist) => {
+            entries.push(MenuEntry::header(artist.artist.as_ref()));
+            entries.push(MenuEntry::separator());
+            entries.push(MenuEntry::item(
+                icons::PLAY_SVG,
+                "Play artist",
+                Message::ContextMenu(ContextMenuAction::PlayArtist {
+                    artist: artist.artist.clone(),
+                    shuffle: false,
+                }),
+            ));
+            entries.push(MenuEntry::item(
+                icons::SHUFFLE_SVG,
+                "Shuffle artist",
+                Message::ContextMenu(ContextMenuAction::PlayArtist {
+                    artist: artist.artist.clone(),
+                    shuffle: true,
+                }),
+            ));
+            entries.push(MenuEntry::item(
+                icons::NEXT_SVG,
+                "Play next",
+                Message::ContextMenu(ContextMenuAction::PlayNextArtist(artist.clone())),
+            ));
+            entries.push(MenuEntry::item(
+                icons::QUEUE_SVG,
+                "Add artist to queue",
+                Message::ContextMenu(ContextMenuAction::AddArtistToQueue(artist.clone())),
+            ));
+            entries.push(MenuEntry::submenu(
+                icons::PLAYLIST_SVG,
+                "Add to playlist",
+                submenu_open,
+                submenu_toggle,
+                build_playlists_submenu(&menu.target, playlists),
+            ));
+        }
+        ContextMenuTarget::Playlist(playlist) => {
+            entries.push(MenuEntry::header(playlist.name.as_str()));
+            entries.push(MenuEntry::separator());
+            entries.push(MenuEntry::item(
+                icons::PLAY_SVG,
+                "Play playlist",
+                Message::ContextMenu(ContextMenuAction::PlayPlaylist(playlist.id)),
+            ));
+            entries.push(MenuEntry::item(
+                icons::NEXT_SVG,
+                "Play next",
+                Message::ContextMenu(ContextMenuAction::PlayNextPlaylist(playlist.id)),
+            ));
+            entries.push(MenuEntry::item(
+                icons::QUEUE_SVG,
+                "Add to queue",
+                Message::ContextMenu(ContextMenuAction::AddPlaylistToQueue(playlist.id)),
+            ));
+            entries.push(MenuEntry::separator());
+            entries.push(MenuEntry::item(
+                icons::SETTINGS_SVG,
+                "Rename playlist",
+                Message::ContextMenu(ContextMenuAction::RenamePlaylist(playlist.id)),
+            ));
+            entries.push(MenuEntry::danger_item(
+                icons::TRASH_SVG,
+                "Delete playlist",
+                Message::ContextMenu(ContextMenuAction::DeletePlaylist(playlist.id)),
+            ));
+        }
+        ContextMenuTarget::Queue { id, name } => {
+            entries.push(MenuEntry::header(name.as_str()));
+            entries.push(MenuEntry::separator());
+            entries.push(MenuEntry::item(
+                icons::PLAY_SVG,
+                "Play queue",
+                Message::ContextMenu(ContextMenuAction::PlayQueue(*id)),
+            ));
+            entries.push(MenuEntry::separator());
+            entries.push(MenuEntry::danger_item(
+                icons::TRASH_SVG,
+                "Delete queue",
+                Message::ContextMenu(ContextMenuAction::DeleteQueue(*id)),
+            ));
+        }
+    }
+
+    entries
 }

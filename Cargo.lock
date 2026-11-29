@@ -284,9 +284,9 @@ checksum = "76a2e8124351fda1ef8aaaa3bbd7ebbcb486bbcd4225aca0aa0d84bb2db8fecb"
 
 [[package]]
 name = "arrayvec"
-version = "0.7.8"
+version = "0.7.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d3fb67a6e08acf24fdeccbac2cb6ac4305825bd1f117462e0e6f2f193345ad56"
+checksum = "47a64a0fd06e123e9e3cf3ad01432af17dcab8185e8023edcf184fe696f9675d"
 
 [[package]]
 name = "as-raw-xcb-connection"
@@ -768,6 +768,67 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "776dfebd015e2d8732c684a2c71003674ccb49457b539b9e82151ba38e96dd7c"
 
 [[package]]
+name = "cadence-component"
+version = "0.1.0"
+source = "git+https://github.com/Curstantine/cadence.git?branch=master#56997896bf32c8222bced4258770a728bc99d57b"
+dependencies = [
+ "cadence-definitions",
+ "cadence-font",
+ "cadence-theme",
+ "iced",
+ "serde",
+]
+
+[[package]]
+name = "cadence-definitions"
+version = "0.1.0"
+source = "git+https://github.com/Curstantine/cadence.git?branch=master#56997896bf32c8222bced4258770a728bc99d57b"
+dependencies = [
+ "serde",
+]
+
+[[package]]
+name = "cadence-font"
+version = "0.1.0"
+source = "git+https://github.com/Curstantine/cadence.git?branch=master#56997896bf32c8222bced4258770a728bc99d57b"
+dependencies = [
+ "iced",
+ "serde",
+]
+
+[[package]]
+name = "cadence-path"
+version = "0.1.0"
+source = "git+https://github.com/Curstantine/cadence.git?branch=master#56997896bf32c8222bced4258770a728bc99d57b"
+dependencies = [
+ "directories",
+]
+
+[[package]]
+name = "cadence-theme"
+version = "0.1.0"
+source = "git+https://github.com/Curstantine/cadence.git?branch=master#56997896bf32c8222bced4258770a728bc99d57b"
+dependencies = [
+ "iced",
+ "serde",
+ "toml 1.2.3+spec-1.1.0",
+ "tracing",
+ "walkdir",
+]
+
+[[package]]
+name = "cadence-window"
+version = "0.1.0"
+source = "git+https://github.com/Curstantine/cadence.git?branch=master#56997896bf32c8222bced4258770a728bc99d57b"
+dependencies = [
+ "cadence-component",
+ "cadence-font",
+ "cadence-theme",
+ "iced",
+ "windows-sys 0.61.2",
+]
+
+[[package]]
 name = "calloop"
 version = "0.14.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -933,16 +994,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "component"
-version = "0.5.8"
-dependencies = [
- "font",
- "iced",
- "model",
- "theme",
-]
-
-[[package]]
 name = "concurrent-queue"
 version = "2.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -956,14 +1007,16 @@ name = "config"
 version = "0.5.8"
 dependencies = [
  "audio",
- "font",
+ "cadence-definitions",
+ "cadence-font",
+ "cadence-theme",
+ "iced",
  "layout",
  "melody-extension-sdk",
  "model",
  "path",
  "plugin",
  "serde",
- "theme",
  "toml 1.2.3+spec-1.1.0",
  "tracing",
 ]
@@ -1692,14 +1745,6 @@ name = "foldhash"
 version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "77ce24cb58228fbb8aa041425bb1050850ac19177686ea6e0f41a70416f56fdb"
-
-[[package]]
-name = "font"
-version = "0.5.8"
-dependencies = [
- "iced",
- "serde",
-]
 
 [[package]]
 name = "font-types"
@@ -4109,7 +4154,7 @@ checksum = "2ee67f1008b1ba2321834326597b8e186293b049a023cdef258527550b9935b4"
 name = "path"
 version = "0.5.8"
 dependencies = [
- "directories",
+ "cadence-path",
 ]
 
 [[package]]
@@ -5785,18 +5830,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "theme"
-version = "0.5.8"
-dependencies = [
- "iced",
- "path",
- "serde",
- "toml 1.2.3+spec-1.1.0",
- "tracing",
- "walkdir",
-]
-
-[[package]]
 name = "thiserror"
 version = "1.0.69"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -6439,11 +6472,13 @@ name = "ui"
 version = "0.5.8"
 dependencies = [
  "audio",
- "component",
+ "cadence-component",
+ "cadence-font",
+ "cadence-theme",
+ "cadence-window",
  "config",
  "crossbeam-channel",
  "db",
- "font",
  "iced",
  "image",
  "layout",
@@ -6456,7 +6491,6 @@ dependencies = [
  "plugin",
  "queue",
  "rfd",
- "theme",
  "thumbnail",
  "tokio",
  "tracing",
@@ -6466,7 +6500,6 @@ dependencies = [
  "tray-icon",
  "updater",
  "url",
- "windows-sys 0.61.2",
  "winres",
 ]
 
@@ -6867,9 +6900,9 @@ dependencies = [
 
 [[package]]
 name = "wasmi"
-version = "2.0.3"
+version = "2.0.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "36dcb6cbd722c1575daf8c3063dd7ba1883fcd35b51fcbd377ae4f3371ac4dba"
+checksum = "b06ee7447f036b62e13390af6fb5499cf5f21512b13d4b7a352790f5012d845f"
 dependencies = [
  "spin",
  "wasmi_collections",
@@ -6881,27 +6914,27 @@ dependencies = [
 
 [[package]]
 name = "wasmi_collections"
-version = "2.0.3"
+version = "2.0.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b62dc4c1a17f3294aa2b23ac39979e3b38f3ee6afe5673eea76b76902d11103b"
+checksum = "5079dab971891022b8bc56c40187ec9122fef30bb0c9a6d8fd65fb704f4c1ad9"
 dependencies = [
  "string-interner",
 ]
 
 [[package]]
 name = "wasmi_core"
-version = "2.0.3"
+version = "2.0.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c19f6f7fcf32b9e12cebc8fec606fefac71af3d386bae1472e35d620b5471754"
+checksum = "941ef10980c1dcb476cc50ff3c2367f74a1b05e45c271355ba1587dce4534e2a"
 dependencies = [
  "libm",
 ]
 
 [[package]]
 name = "wasmi_ir"
-version = "2.0.3"
+version = "2.0.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "14f9c115dfd2397700880a64d14161db3a4da0a11059fac39c6a7935eb8f6b36"
+checksum = "70b9cc45839ef9c5e8ba8a6fa95e4d568ce0b0678531ad53601104d25a3fcf9d"
 dependencies = [
  "wasmi_core",
 ]
@@ -8146,9 +8179,9 @@ dependencies = [
 
 [[package]]
 name = "zune-core"
-version = "0.5.3"
+version = "0.5.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d56377fd46368984a170bc5aac5567e52ca5da874caa60bea39fcbca78fb658b"
+checksum = "c1a65ee146f41cb456b005bc898af3ab1495ded4ee61ac3637103f40ccacac18"
 
 [[package]]
 name = "zune-inflate"

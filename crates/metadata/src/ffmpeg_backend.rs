@@ -3,8 +3,8 @@ use std::path::Path;
 use model::NewTrack;
 
 use crate::{
-    channel_layout_label, format_name_for_path, is_lyrics_tag_key, sanitize_tag_bytes,
-    AudioTechnicalInfo, MetadataError, ParsedTags,
+    AudioTechnicalInfo, MetadataError, ParsedTags, channel_layout_label, format_name_for_path,
+    is_lyrics_tag_key, sanitize_tag_bytes,
 };
 
 fn init_ffmpeg() {

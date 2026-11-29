@@ -1,9 +1,12 @@
-use iced::widget::{column, container, pick_list, row, slider, toggler, Space, Widget};
+use cadence_component::{self as component, button, icons, styles, text};
+use cadence_font::{Font, MAX_FONT_SIZE, MIN_FONT_SIZE};
+use cadence_theme::ThemeConfig;
+use iced::widget::{Space, Widget, column, container, pick_list, row, slider, toggler};
 use iced::{Alignment, Border, Element, Length};
 
 use crate::message::Message;
-use component::{self, button, icons, styles, text};
-use theme::ThemeConfig;
+use crate::views::{from_cadence_view_mode, to_cadence_view_mode};
+use config::{MAX_LYRICS_FONT_SIZE, MIN_LYRICS_FONT_SIZE};
 
 use super::*;
 
@@ -11,10 +14,17 @@ impl SettingsView {
     pub(super) fn view_appearance<'a>(
         &'a self,
         theme_cfg: &'a ThemeConfig,
-        font: font::Font,
+        font: Font,
         ctx: &SettingsContext<'a>,
     ) -> Element<'a, Message> {
-        let header = component::settings_header(theme_cfg, font, "Appearance & interface", Some("Customize color palette, typography font family, default display modes, and layout density"));
+        let header = component::settings_header(
+            theme_cfg,
+            font,
+            "Appearance & interface",
+            Some(
+                "Customize color palette, typography font family, default display modes, and layout density",
+            ),
+        );
 
         // Theme & Layout Card
         let theme_buttons = {
@@ -182,7 +192,7 @@ impl SettingsView {
                     .width(Length::Fixed(55.0)),
                 Space::new().width(SPACE_SM),
                 slider(
-                    f32::from(font::MIN_UI_FONT_SIZE)..=f32::from(font::MAX_UI_FONT_SIZE),
+                    f32::from(MIN_FONT_SIZE)..=f32::from(MAX_FONT_SIZE),
                     ctx.ui_font_size as f32,
                     |val| Message::SetUiFontSize(val.round() as u16),
                 )
@@ -469,9 +479,11 @@ impl SettingsView {
                             .color(theme_cfg.primary)
                             .width(Length::Fixed(55.0)),
                         Space::new().width(SPACE_SM),
-                        slider(11.0..=28.0, ctx.lyrics_font_size as f32, |val| {
-                            Message::SetLyricsFontSize(val.round() as u16)
-                        })
+                        slider(
+                            f32::from(MIN_LYRICS_FONT_SIZE)..=f32::from(MAX_LYRICS_FONT_SIZE),
+                            ctx.lyrics_font_size as f32,
+                            |val| Message::SetLyricsFontSize(val.round() as u16),
+                        )
                         .on_release(Message::SaveConfig)
                         .style(styles::settings_slider_style(theme_cfg))
                         .width(Length::Fixed(SETTING_SLIDER_WIDTH)),

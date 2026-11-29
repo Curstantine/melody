@@ -1,9 +1,10 @@
-use iced::widget::{column, container, row, toggler, Space, Widget};
+use iced::widget::{Space, Widget, column, container, row, toggler};
 use iced::{Alignment, Border, Element, Length};
 
 use crate::message::Message;
-use component::{self, button, icons, styles, text};
-use theme::ThemeConfig;
+use cadence_component::{self as component, button, icons, styles, text};
+use cadence_font::Font;
+use cadence_theme::ThemeConfig;
 
 use super::*;
 
@@ -11,10 +12,17 @@ impl SettingsView {
     pub(super) fn view_library<'a>(
         &'a self,
         theme_cfg: &'a ThemeConfig,
-        font: font::Font,
+        font: Font,
         ctx: &SettingsContext<'a>,
     ) -> Element<'a, Message> {
-        let header = component::settings_header(theme_cfg, font, "Library & storage", Some("Manage indexed audio directories, rescan metadata, monitor disk caches, or reset storage"));
+        let header = component::settings_header(
+            theme_cfg,
+            font,
+            "Library & storage",
+            Some(
+                "Manage indexed audio directories, rescan metadata, monitor disk caches, or reset storage",
+            ),
+        );
 
         // Storage and Index Metrics
         let storage_stats_row1 = row![

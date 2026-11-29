@@ -1,7 +1,7 @@
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 use tracing::{info, warn};
 use walkdir::WalkDir;
@@ -9,7 +9,7 @@ use walkdir::WalkDir;
 use metadata::{extract_metadata, is_supported_audio_path};
 use model::NewTrack;
 
-use crate::{DbError, LibraryDatabase, ScanSummary, SQL_IN_CLAUSE_CHUNK_SIZE};
+use crate::{DbError, LibraryDatabase, SQL_IN_CLAUSE_CHUNK_SIZE, ScanSummary};
 
 impl LibraryDatabase {
     pub(crate) async fn index_files_parallel<F: FnMut(usize, usize)>(
@@ -43,15 +43,17 @@ impl LibraryDatabase {
             let tx = tx.clone();
             let handle = std::thread::Builder::new()
                 .name(format!("melody-indexer-{}", w))
-                .spawn(move || loop {
-                    let idx = next_idx.fetch_add(1, Ordering::Relaxed);
-                    if idx >= files.len() {
-                        break;
-                    }
-                    let path = &files[idx];
-                    let parsed = extract_metadata(path);
-                    if tx.blocking_send((path.clone(), parsed)).is_err() {
-                        break;
+                .spawn(move || {
+                    loop {
+                        let idx = next_idx.fetch_add(1, Ordering::Relaxed);
+                        if idx >= files.len() {
+                            break;
+                        }
+                        let path = &files[idx];
+                        let parsed = extract_metadata(path);
+                        if tx.blocking_send((path.clone(), parsed)).is_err() {
+                            break;
+                        }
                     }
                 });
             if let Ok(h) = handle {

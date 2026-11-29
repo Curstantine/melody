@@ -1,19 +1,20 @@
 use iced::border::Radius;
-use iced::widget::{column, container, pick_list, row, slider, text_input, toggler, Space, Widget};
+use iced::widget::{Space, Widget, column, container, pick_list, row, slider, text_input, toggler};
 use iced::{Alignment, Border, Color, Element, Length};
 
 use crate::message::Message;
-use component::Marquee;
-use component::{self, button, icons, styles, text};
+use crate::views::{from_cadence_view_mode, to_cadence_sort_dir, to_cadence_view_mode};
+use cadence_component::{self as component, Marquee, button, icons, styles, text};
+use cadence_font::Font;
+use cadence_theme::ThemeConfig;
 use model::SortField;
-use theme::ThemeConfig;
 
 use super::*;
 impl SettingsView {
     pub(super) fn view_debug<'a>(
         &'a self,
         theme_cfg: &'a ThemeConfig,
-        font: font::Font,
+        font: Font,
     ) -> Element<'a, Message> {
         let back_btn = component::chip_with_icon(
             theme_cfg,
@@ -55,7 +56,7 @@ impl SettingsView {
     pub(super) fn view_debug_colors<'a>(
         &'a self,
         theme_cfg: &'a ThemeConfig,
-        font: font::Font,
+        font: Font,
     ) -> Element<'a, Message> {
         let tokens: [(&'static str, Color, bool); 14] = [
             ("background", theme_cfg.background, false),
@@ -112,7 +113,7 @@ impl SettingsView {
     pub(super) fn view_debug_typography<'a>(
         &'a self,
         theme_cfg: &'a ThemeConfig,
-        font: font::Font,
+        font: Font,
     ) -> Element<'a, Message> {
         let scale_col = column![
             text(font, "Heading 20px — Primary text")
@@ -201,7 +202,7 @@ impl SettingsView {
     pub(super) fn view_debug_buttons<'a>(
         &'a self,
         theme_cfg: &'a ThemeConfig,
-        font: font::Font,
+        font: Font,
     ) -> Element<'a, Message> {
         let buttons_row = row![
             button(
@@ -317,7 +318,7 @@ impl SettingsView {
     pub(super) fn view_debug_controls<'a>(
         &'a self,
         theme_cfg: &'a ThemeConfig,
-        font: font::Font,
+        font: Font,
     ) -> Element<'a, Message> {
         let toggler_row = row![
             toggler(self.debug_state.toggler)
@@ -432,7 +433,7 @@ impl SettingsView {
     pub(super) fn view_debug_feedback<'a>(
         &'a self,
         theme_cfg: &'a ThemeConfig,
-        font: font::Font,
+        font: Font,
     ) -> Element<'a, Message> {
         let metrics_row = row![
             component::metric_box(theme_cfg, font, "Metric A", "1,234".to_string()),
@@ -452,8 +453,8 @@ impl SettingsView {
                 theme_cfg.text_muted,
             ),
             column![
-                component::scanning_indicator(theme_cfg, font, Some((12, 48))),
-                component::thumbnail_caching_indicator(theme_cfg, font),
+                component::activity_indicator(theme_cfg, font, "Scanning library... (12/48)"),
+                component::activity_indicator(theme_cfg, font, "Caching album artwork..."),
                 container(
                     Marquee::new(
                         "Marquee sample — Scrolling long track or album metadata smoothly"
@@ -498,7 +499,7 @@ impl SettingsView {
     pub(super) fn view_debug_icons<'a>(
         &'a self,
         theme_cfg: &'a ThemeConfig,
-        font: font::Font,
+        font: Font,
     ) -> Element<'a, Message> {
         const COLS: usize = 8;
         let all_icons: [(&'static str, &'static str); 44] = [
@@ -592,7 +593,7 @@ pub(super) fn format_color_hex(c: Color) -> String {
 
 pub(super) fn debug_color_tile<'a>(
     theme_cfg: &'a ThemeConfig,
-    font: font::Font,
+    font: Font,
     name: &'static str,
     color: Color,
     is_fallback: bool,

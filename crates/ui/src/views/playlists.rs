@@ -1,17 +1,18 @@
 use std::{collections::HashMap, time::Instant};
 
-use iced::widget::{column, container, image, row, Space, Widget};
+use component::cmp_case_insensitive_fast;
+use iced::widget::{Space, Widget, column, container, image, row};
 use iced::{Alignment, Element, Length};
 
 use ::queue::QueueStore;
-use component::{self, icons};
+use cadence_component::{self as component, ViewMode, icons};
+use cadence_font::Font;
+use cadence_theme::ThemeConfig;
 use config::PlaylistSection;
 use model::{
-    format_template, FieldLookup, PlaylistSortField, PlaylistSummary, SortDirection, TrackRow,
-    ViewMode,
+    FieldLookup, PlaylistSortField, PlaylistSummary, SortDirection, TrackRow, format_template,
 };
 use playlist::{PlaylistEntry, PlaylistItem};
-use theme::ThemeConfig;
 
 use super::ScrollOffset;
 use crate::message::Message;
@@ -290,15 +291,15 @@ impl PlaylistsView {
             let pa = &self.playlists[a];
             let pb = &self.playlists[b];
             let ord = match field {
-                PlaylistSortField::Name => case_insensitive(&pa.name, &pb.name),
+                PlaylistSortField::Name => cmp_case_insensitive_fast(&pa.name, &pb.name),
                 PlaylistSortField::TrackCount => pa
                     .track_count
                     .cmp(&pb.track_count)
-                    .then_with(|| case_insensitive(&pa.name, &pb.name)),
+                    .then_with(|| cmp_case_insensitive_fast(&pa.name, &pb.name)),
                 PlaylistSortField::DateAdded => pa
                     .created_timestamp
                     .cmp(&pb.created_timestamp)
-                    .then_with(|| case_insensitive(&pa.name, &pb.name)),
+                    .then_with(|| cmp_case_insensitive_fast(&pa.name, &pb.name)),
             };
             match self.sort_dir {
                 SortDirection::Ascending => ord,
@@ -312,7 +313,7 @@ impl PlaylistsView {
     pub fn view<'a>(
         &'a self,
         theme_cfg: &'a ThemeConfig,
-        font: impl Into<font::Font>,
+        font: impl Into<Font>,
         store: &'a QueueStore,
         dragging_track: Option<(u64, usize)>,
         dragging_detail: Option<(i64, usize)>,
@@ -350,7 +351,7 @@ impl PlaylistsView {
     fn view_toolbar<'a>(
         &'a self,
         theme_cfg: &'a ThemeConfig,
-        font: font::Font,
+        font: Font,
         store: &'a QueueStore,
     ) -> Element<'a, Message> {
         let section_chip = |label: &'static str, section: PlaylistSection, icon: &'static str| {
@@ -437,16 +438,12 @@ impl PlaylistsView {
     }
 }
 
-fn case_insensitive(a: &str, b: &str) -> std::cmp::Ordering {
-    super::albums::cmp_case_insensitive_fast(a, b)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-    use component::TrackRow;
+    use cadence_component::TrackRow;
     use model::{PlaylistSortField, ViewMode};
-    use playlist::{parse_m3u, write_m3u, PlaylistEntry, PlaylistItem};
+    use playlist::{PlaylistEntry, PlaylistItem, parse_m3u, write_m3u};
     use std::path::PathBuf;
 
     fn item(title: &str, track_id: Option<i64>) -> PlaylistItem {
@@ -594,7 +591,7 @@ mod tests {
         // Open-playlist context: clickable row.
         let _ = TrackRow {
             theme: &theme_cfg,
-            font: font::Font::DEFAULT,
+            font: Font::DEFAULT,
             index: 0,
             title: "One".into(),
             artist: "Artist".into(),
@@ -624,7 +621,7 @@ mod tests {
         // Open-playlist context: unmatched (unclickable) entry.
         let _ = TrackRow {
             theme: &theme_cfg,
-            font: font::Font::DEFAULT,
+            font: Font::DEFAULT,
             index: 1,
             title: "Missing".into(),
             artist: "Artist".into(),
@@ -651,7 +648,7 @@ mod tests {
         // Queue context.
         let _ = TrackRow {
             theme: &theme_cfg,
-            font: font::Font::DEFAULT,
+            font: Font::DEFAULT,
             index: 2,
             title: "Three".into(),
             artist: "Artist".into(),

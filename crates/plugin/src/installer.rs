@@ -7,7 +7,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use tracing::{info, warn};
 use wasmi::{Engine, Module};
 
-use crate::manifest::{validate_extension_id, ExtensionManifest, ExtensionOrigin};
+use crate::manifest::{ExtensionManifest, ExtensionOrigin, validate_extension_id};
 use crate::runtime::audit_module_imports;
 
 const MAX_ARCHIVE_ENTRIES: usize = 256;

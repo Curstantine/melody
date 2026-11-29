@@ -6,16 +6,17 @@ use std::{
 
 use super::ScrollOffset;
 
-use iced::widget::{column, container, image, row, scrollable, Space, Widget};
+use iced::widget::{Space, Widget, column, container, image, row, scrollable};
 use iced::{Alignment, Element, Length};
 use model::{
-    format_duration, format_template, AlbumSortField, AlbumSummary, SortDirection, TrackFilter,
-    ViewMode,
+    AlbumSortField, AlbumSummary, SortDirection, TrackFilter, ViewMode, format_duration,
+    format_template,
 };
 
 use crate::message::Message;
-use component::{self, icons, styles};
-use theme::ThemeConfig;
+use cadence_component::{self as component, cmp_case_insensitive_fast, icons, styles};
+use cadence_font::Font;
+use cadence_theme::ThemeConfig;
 
 #[cfg(test)]
 pub const DEFAULT_ALBUM_TILE_WIDTH: u32 = 140;
@@ -54,45 +55,9 @@ fn with_cover_key<R>(album: &AlbumSummary, f: impl FnOnce(&str) -> R) -> R {
     f(&key)
 }
 
-/// Fast ASCII prefix case-insensitive comparison with Unicode fallback on non-ASCII bytes.
-#[inline]
-pub(crate) fn cmp_case_insensitive_fast(a: &str, b: &str) -> std::cmp::Ordering {
-    let a_bytes = a.as_bytes();
-    let b_bytes = b.as_bytes();
-    let min_len = a_bytes.len().min(b_bytes.len());
-    let mut i = 0;
-    while i < min_len {
-        let ba = a_bytes[i];
-        let bb = b_bytes[i];
-        if ba >= 0x80 || bb >= 0x80 {
-            return a[i..]
-                .chars()
-                .flat_map(char::to_lowercase)
-                .cmp(b[i..].chars().flat_map(char::to_lowercase));
-        }
-        let ca = ba.to_ascii_lowercase();
-        let cb = bb.to_ascii_lowercase();
-        if ca != cb {
-            return ca.cmp(&cb);
-        }
-        i += 1;
-    }
-    if i < a_bytes.len() && a_bytes[i] >= 0x80 || i < b_bytes.len() && b_bytes[i] >= 0x80 {
-        return a[i..]
-            .chars()
-            .flat_map(char::to_lowercase)
-            .cmp(b[i..].chars().flat_map(char::to_lowercase));
-    }
-    a_bytes.len().cmp(&b_bytes.len())
-}
-
 /// Computes how many tiles fit in a viewport of `width` pixels.
 fn columns_for_width(width: f32, tile_width: u32) -> usize {
-    let usable = (width - HORIZONTAL_PADDING).max(tile_width as f32);
-    let tile = tile_width as f32;
-    (((usable + component::CATALOG_ROW_SPACING) / (tile + component::CATALOG_ROW_SPACING)).floor()
-        as usize)
-        .max(1)
+    component::columns_for_width(width, tile_width, HORIZONTAL_PADDING)
 }
 
 #[derive(Clone, Debug, Default)]
@@ -711,7 +676,7 @@ impl AlbumsView {
     pub fn view<'a>(
         &'a self,
         theme_cfg: &'a ThemeConfig,
-        font: impl Into<font::Font>,
+        font: impl Into<Font>,
         format_cfg: &'a layout::AlbumsFormatConfig,
     ) -> Element<'a, Message> {
         let font = font.into();
@@ -778,7 +743,7 @@ impl AlbumsView {
     fn view_tiles<'a>(
         &'a self,
         theme_cfg: &'a ThemeConfig,
-        font: font::Font,
+        font: Font,
         format_cfg: &'a layout::AlbumsFormatConfig,
     ) -> Element<'a, Message> {
         let per_row = self.items_per_row();
@@ -893,7 +858,7 @@ impl AlbumsView {
     fn view_list<'a>(
         &'a self,
         theme_cfg: &'a ThemeConfig,
-        font: font::Font,
+        font: Font,
         format_cfg: &'a layout::AlbumsFormatConfig,
     ) -> Element<'a, Message> {
         let total_rows = self.albums.len();
@@ -990,9 +955,9 @@ impl AlbumsView {
 mod tests {
     use super::*;
     use crate::views::ArtistsView;
+    use cadence_theme::ThemeConfig;
     use layout::{AlbumsFormatConfig, ArtistsFormatConfig};
     use model::{AlbumSummary, ArtistSortField, ArtistSummary};
-    use theme::ThemeConfig;
 
     fn sample_albums(count: usize) -> Vec<AlbumSummary> {
         (0..count)

@@ -7,7 +7,7 @@ use rubato::{
 };
 use symphonia::core::{
     audio::{SampleBuffer, SignalSpec},
-    codecs::{Decoder, DecoderOptions, CODEC_TYPE_NULL},
+    codecs::{CODEC_TYPE_NULL, Decoder, DecoderOptions},
     errors::Error as SymphoniaError,
     formats::{FormatOptions, FormatReader, SeekMode, SeekTo},
     io::MediaSourceStream,

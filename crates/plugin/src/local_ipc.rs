@@ -34,12 +34,12 @@ impl IpcStream {
     fn connect_named(name: &str) -> Result<Self, String> {
         #[cfg(windows)]
         {
-            use windows::core::PCWSTR;
             use windows::Win32::Foundation::{ERROR_PIPE_BUSY, GENERIC_READ, GENERIC_WRITE};
             use windows::Win32::Storage::FileSystem::{
                 CreateFileW, FILE_FLAG_OVERLAPPED, FILE_SHARE_NONE, OPEN_EXISTING,
             };
             use windows::Win32::System::Pipes::WaitNamedPipeW;
+            use windows::core::PCWSTR;
 
             let pipe_path = format!(r"\\.\pipe\{name}");
             let wide: Vec<u16> = pipe_path.encode_utf16().chain(std::iter::once(0)).collect();
@@ -129,8 +129,8 @@ fn wait_overlapped(
     event: windows::Win32::Foundation::HANDLE,
 ) -> io::Result<usize> {
     use windows::Win32::Foundation::WAIT_OBJECT_0;
-    use windows::Win32::System::Threading::WaitForSingleObject;
     use windows::Win32::System::IO::{CancelIoEx, GetOverlappedResult};
+    use windows::Win32::System::Threading::WaitForSingleObject;
 
     let wait_res = unsafe { WaitForSingleObject(event, IPC_IO_TIMEOUT_MS) };
     let mut transferred = 0u32;
@@ -156,8 +156,8 @@ impl Read for IpcStream {
         {
             use windows::Win32::Foundation::{CloseHandle, ERROR_IO_PENDING};
             use windows::Win32::Storage::FileSystem::ReadFile;
-            use windows::Win32::System::Threading::CreateEventW;
             use windows::Win32::System::IO::OVERLAPPED;
+            use windows::Win32::System::Threading::CreateEventW;
 
             if buf.is_empty() {
                 return Ok(0);
@@ -210,8 +210,8 @@ impl Write for IpcStream {
         {
             use windows::Win32::Foundation::{CloseHandle, ERROR_IO_PENDING};
             use windows::Win32::Storage::FileSystem::WriteFile;
-            use windows::Win32::System::Threading::CreateEventW;
             use windows::Win32::System::IO::OVERLAPPED;
+            use windows::Win32::System::Threading::CreateEventW;
 
             if buf.is_empty() {
                 return Ok(0);

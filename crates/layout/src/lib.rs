@@ -148,9 +148,11 @@ mod tests {
         let manager = LayoutManager::new();
         assert_eq!(manager.active_layout_name, DEFAULT_LAYOUT_NAME);
         assert!(manager.layouts.contains_key(DEFAULT_LAYOUT_NAME));
-        assert!(manager
-            .layout_names()
-            .contains(&DEFAULT_LAYOUT_NAME.to_string()));
+        assert!(
+            manager
+                .layout_names()
+                .contains(&DEFAULT_LAYOUT_NAME.to_string())
+        );
     }
 
     #[test]

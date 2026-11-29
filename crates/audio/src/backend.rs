@@ -1,6 +1,6 @@
 use std::sync::{
-    atomic::{AtomicBool, Ordering},
     Arc,
+    atomic::{AtomicBool, Ordering},
 };
 
 #[cfg(all(feature = "ffmpeg", feature = "symphonia"))]
@@ -28,7 +28,7 @@ impl<'a> RingSink<'a> {
     }
 
     pub(crate) fn push_interleaved(&mut self, samples: &[f32]) -> bool {
-        if let Some(ref mut prod) = self.ring_producer {
+        if let Some(prod) = self.ring_producer {
             crate::engine::push_to_ring_buffer(prod, samples, self.flush_flag, self.written_samples)
         } else {
             true

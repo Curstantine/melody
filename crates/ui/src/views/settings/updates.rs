@@ -1,9 +1,10 @@
-use iced::widget::{column, container, row, svg, Space, Widget};
+use iced::widget::{Space, Widget, column, container, row, svg};
 use iced::{Alignment, Color, Element, Length};
 
 use crate::message::Message;
-use component::{self, border_vert, button, icons, styles, text, Spinner};
-use theme::ThemeConfig;
+use cadence_component::{Spinner, border_vert, button, icons, styles, text};
+use cadence_font::Font;
+use cadence_theme::ThemeConfig;
 
 use super::*;
 
@@ -11,7 +12,7 @@ impl SettingsView {
     pub(super) fn view_update_section<'a>(
         &'a self,
         theme_cfg: &'a ThemeConfig,
-        font: font::Font,
+        font: Font,
     ) -> Element<'a, Message> {
         let current_version = env!("CARGO_PKG_VERSION");
         let ver_label = || {
@@ -127,7 +128,7 @@ impl SettingsView {
 
 fn primary_action_button<'a>(
     theme_cfg: &'a ThemeConfig,
-    font: font::Font,
+    font: Font,
     icon_svg: &'static str,
     label: &'static str,
     on_press: Message,
@@ -155,7 +156,7 @@ fn primary_action_button<'a>(
 
 fn update_info_row<'a>(
     theme_cfg: &'a ThemeConfig,
-    font: font::Font,
+    font: Font,
     info: &'a updater::UpdateInfo,
     current_version: &str,
 ) -> Element<'a, Message> {
@@ -176,7 +177,7 @@ fn update_info_row<'a>(
 }
 
 fn release_notes_link<'a>(
-    font: font::Font,
+    font: Font,
     label: String,
     color: Color,
     release_url: String,

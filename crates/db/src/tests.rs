@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 
-use metadata::{is_supported_audio_path, SUPPORTED_AUDIO_EXTENSIONS};
+use metadata::{SUPPORTED_AUDIO_EXTENSIONS, is_supported_audio_path};
 use model::{NewTrack, QueueRecord, SortDirection, SortField, TrackFilter};
 
 use crate::*;

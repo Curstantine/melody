@@ -1,9 +1,10 @@
-use iced::widget::{column, pick_list, row, slider, toggler, Widget};
+use iced::widget::{Widget, column, pick_list, row, slider, toggler};
 use iced::{Alignment, Element, Length};
 
 use crate::message::Message;
-use component::{self, button, icons, styles};
-use theme::ThemeConfig;
+use cadence_component::{self as component, button, icons, styles};
+use cadence_font::Font;
+use cadence_theme::ThemeConfig;
 
 use super::*;
 
@@ -11,7 +12,7 @@ impl SettingsView {
     pub(super) fn view_playback<'a>(
         &'a self,
         theme_cfg: &'a ThemeConfig,
-        font: font::Font,
+        font: Font,
         ctx: &SettingsContext<'a>,
     ) -> Element<'a, Message> {
         let header = component::settings_header(

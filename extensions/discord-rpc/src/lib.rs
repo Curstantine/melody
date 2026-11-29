@@ -1,6 +1,6 @@
-use melody_extension_sdk::{host, register_extension, Extension, SettingsMap, TrackInfo};
+use melody_extension_sdk::{Extension, SettingsMap, TrackInfo, host, register_extension};
 use serde::Serialize;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
 pub const BUNDLED_DISCORD_CLIENT_ID: Option<&str> = option_env!("MELODY_DISCORD_CLIENT_ID");
 
@@ -650,8 +650,8 @@ mod tests {
     use std::rc::Rc;
 
     use super::*;
-    use melody_extension_sdk::host::MockIpcTransport;
     use melody_extension_sdk::SettingValue;
+    use melody_extension_sdk::host::MockIpcTransport;
 
     struct MockDiscordPipeState {
         fail_connect: bool,

@@ -6,7 +6,7 @@ use ffmpeg_next::media::Type;
 use ffmpeg_next::software::resampling::context::Context as ResamplerContext;
 use ffmpeg_next::util::{
     channel_layout::ChannelLayout,
-    format::{sample::Type as SampleType, Sample},
+    format::{Sample, sample::Type as SampleType},
     frame::Audio as AudioFrame,
 };
 use tracing::{info, warn};
@@ -334,10 +334,10 @@ impl LoadedTrack {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ringbuf::traits::Split;
     use ringbuf::HeapRb;
-    use std::sync::atomic::AtomicBool;
+    use ringbuf::traits::Split;
     use std::sync::Arc;
+    use std::sync::atomic::AtomicBool;
 
     /// Builds a minimal valid RIFF WAVE (PCM 16-bit, 44100 Hz) file using
     /// `WAVE_FORMAT_PCM` (tag 1), which leaves channel layout unspecified

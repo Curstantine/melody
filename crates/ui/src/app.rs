@@ -9,21 +9,23 @@ use audio::{AudioController, AudioEngine};
 use crossbeam_channel::Receiver;
 use db::LibraryDatabase;
 use iced::futures::SinkExt;
-use iced::widget::{container, image, Space, Widget};
-use iced::{Background, Element, Subscription, Task, Theme};
+use iced::widget::{Space, Widget, container, image};
+use iced::{Element, Subscription, Task, Theme};
 use model::{Track, TrackRow};
 use plugin::{ExtensionConfigEntry, ExtensionSnapshot, PlayerAction, PluginManager};
 use tracing::{error, info};
 
+use crate::app::context_menu::ContextMenuState;
 use crate::message::Message;
 use crate::views::{
-    AlbumsView, ArtistsView, LibraryView, NowPlayingView, PlayerBar, PlaylistsView, SettingsView,
+    AlbumsView, ArtistsView, LibraryView, NowPlayingView, PlaylistsView, SettingsView,
 };
 use ::queue::QueueStore;
-use component::ContextMenuState;
-use config::{AppConfig, AppState, SettingsTab, ViewTab};
+use cadence_component::PlayerBar;
+use cadence_theme::ThemeManager;
+use cadence_window::TitlebarPressTracker;
+use config::{AppConfig, AppState, FontConfig, SettingsTab, ViewTab};
 use layout::LayoutManager;
-use theme::ThemeManager;
 
 mod context_menu;
 mod library;
@@ -64,7 +66,7 @@ pub struct App {
     pub(crate) plugin_manager: PluginManager,
     pub(crate) theme_manager: ThemeManager,
     pub(crate) layout_manager: LayoutManager,
-    pub(crate) fonts: font::FontConfig,
+    pub(crate) fonts: FontConfig,
 
     // Navigation & Tabs
     pub(crate) active_tab: ViewTab,
@@ -155,7 +157,8 @@ pub struct App {
     pub(crate) minimize_to_tray: bool,
     pub(crate) tray: Option<crate::tray::TrayController>,
     pub(crate) media_controls: media_controls::MediaControls,
-    pub(crate) last_titlebar_press: Option<std::time::Instant>,
+    pub(crate) titlebar_press: TitlebarPressTracker,
+    pub(crate) player_bar_subtitle: String,
     pub(crate) pending_playlist_tracks: Vec<TrackRow>,
 }
 
@@ -190,6 +193,7 @@ impl App {
         let media_controls_rx = Some(player_action_rx);
 
         let mut theme_manager = ThemeManager::new();
+        load_themes_from_disk(&mut theme_manager);
         theme_manager.set_theme(&config.theme_name);
 
         let mut layout_manager = LayoutManager::new();
@@ -343,7 +347,8 @@ impl App {
             minimize_to_tray: config.minimize_to_tray,
             tray,
             media_controls,
-            last_titlebar_press: None,
+            titlebar_press: TitlebarPressTracker::new(),
+            player_bar_subtitle: String::new(),
             pending_playlist_tracks: Vec::new(),
         };
 
@@ -705,12 +710,21 @@ impl App {
                 .root
                 .has_top_horizontal_navbar()
         {
-            let titlebar = crate::views::TitlebarView::view(
+            let titlebar = cadence_window::Titlebar::view(
                 theme_cfg,
-                self.fonts.ui_font(),
+                self.fonts.ui.font(),
                 self.title(window),
                 self.is_maximized,
                 self.is_window_focused,
+                cadence_window::TitlebarMessages {
+                    on_drag_press: Message::TitlebarPressed,
+                    on_system_menu: Some(Message::WindowShowSystemMenu),
+                    controls: cadence_window::WindowControlMessages {
+                        on_minimize: Message::WindowMinimize,
+                        on_toggle_maximize: Message::WindowToggleMaximize,
+                        on_close: Message::WindowClose,
+                    },
+                },
             );
             iced::widget::column![titlebar, layout_view]
                 .width(iced::Length::Fill)
@@ -720,44 +734,37 @@ impl App {
             layout_view
         };
 
-        // On Windows, winit's `undecorated_shadow` shifts the unmaximized client rect
-        // down by 1px in WM_NCCALCSIZE (`top += 1; bottom += 1`), clipping the bottom 1px
-        // of the window. Reserve 1px at the bottom so the status bar stays centered.
-        let base_view: Element<'_, Message> =
-            if cfg!(target_os = "windows") && self.use_custom_titlebar() && !self.is_maximized {
-                iced::widget::container(base_view)
-                    .padding(iced::Padding {
-                        top: 0.0,
-                        right: 0.0,
-                        bottom: 1.0,
-                        left: 0.0,
-                    })
-                    .width(iced::Length::Fill)
-                    .height(iced::Length::Fill)
-                    .boxed()
-            } else {
-                base_view
-            };
+        let base_view = cadence_window::unmaximized_window_frame(
+            self.use_custom_titlebar(),
+            self.is_maximized,
+            base_view,
+        );
 
         let mut layers = vec![base_view];
         if let Some(ref menu) = self.context_menu {
-            layers.push(component::render_context_menu(
-                menu,
-                &self.playlists.playlists,
-                theme_cfg,
-                self.fonts.ui_font(),
-                self.window_size,
-                Message::ContextMenu,
-            ));
+            layers.push(self.render_context_menu(menu, theme_cfg));
         }
         if let Some(ref prompt) = self.duplicate_prompt {
             layers.push(self.render_duplicate_prompt(prompt, theme_cfg));
         }
         if self.use_custom_titlebar() && !self.is_maximized {
-            layers.push(crate::views::resize_handles_overlay());
+            layers.push(cadence_window::resize_handles_overlay(
+                Message::WindowDragResize,
+            ));
         }
         iced::widget::stack(layers).boxed()
     }
+}
+
+pub(crate) fn load_themes_from_disk(theme_manager: &mut ThemeManager) {
+    let bundled = path::bundled_themes_dir();
+    let user = path::user_themes_dir();
+    let mut dirs: Vec<&Path> = Vec::new();
+    if let Some(ref bundled_dir) = bundled {
+        dirs.push(bundled_dir.as_path());
+    }
+    dirs.push(user);
+    theme_manager.load_from_dirs(&dirs);
 }
 
 fn handle_drag_event(

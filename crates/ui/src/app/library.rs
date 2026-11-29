@@ -3,9 +3,9 @@ use std::{
     time::Duration,
 };
 
-use iced::widget::operation::scrollable::{scroll_to, snap_to, AbsoluteOffset, RelativeOffset};
-use iced::widget::operation::Animation;
 use iced::Task;
+use iced::widget::operation::Animation;
+use iced::widget::operation::scrollable::{AbsoluteOffset, RelativeOffset, scroll_to, snap_to};
 use model::{SortDirection, SortField, TrackFilter};
 use tracing::{info, warn};
 
@@ -343,7 +343,7 @@ impl App {
                 self.status_settings_str = "0 tracks indexed".to_string();
                 self.now_playing.clear();
                 self.current_track = None;
-                self.player_bar.update_track(None);
+                self.sync_player_bar_track();
                 self.sync_now_playing();
                 self.current_track_id = None;
                 self.current_cover = None;

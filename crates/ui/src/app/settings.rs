@@ -1,6 +1,6 @@
-use iced::widget::operation::scrollable::{snap_to, RelativeOffset};
-use iced::widget::operation::Animation;
 use iced::Task;
+use iced::widget::operation::Animation;
+use iced::widget::operation::scrollable::{RelativeOffset, snap_to};
 use tracing::info;
 
 use crate::message::Message;
@@ -17,17 +17,17 @@ impl App {
                 } else {
                     Some(font_name.trim().to_string())
                 };
-                self.fonts.set_lyrics(font_opt);
+                self.fonts.lyrics.set_family(font_opt);
                 self.save_config_task()
             }
 
             Message::SetUiFontSize(size) => {
-                self.fonts.set_ui_size(size);
+                self.fonts.ui.set_size(size);
                 self.save_config_debounced()
             }
 
             Message::SetLyricsFontSize(size) => {
-                self.fonts.set_lyrics_size(size);
+                self.fonts.lyrics.set_size(size);
                 self.save_config_debounced()
             }
 
@@ -102,10 +102,7 @@ impl App {
                 Task::batch([
                     self.save_config_task(),
                     #[cfg(target_os = "windows")]
-                    crate::window_decorations::sync_titlebar_theme(
-                        None,
-                        &self.theme_manager.current_config,
-                    ),
+                    cadence_window::sync_titlebar_theme(None, &self.theme_manager.current_config),
                 ])
             }
 
@@ -122,7 +119,7 @@ impl App {
                     self.playlists
                         .recompute_rendered_queue(&formats.queue, &self.queues);
                     #[cfg(target_os = "windows")]
-                    crate::window_decorations::snap_layouts::sync_state(
+                    cadence_window::snap_layouts::sync_state(
                         self.use_custom_titlebar(),
                         self.current_titlebar_height(),
                     );
@@ -133,7 +130,7 @@ impl App {
             }
 
             Message::ReloadThemesAndLayouts => {
-                self.theme_manager.load_all_themes();
+                crate::app::load_themes_from_disk(&mut self.theme_manager);
                 self.layout_manager.load_all_layouts();
                 let formats = &self.layout_manager.current_template.view_formats;
                 self.library.recompute_rendered_rows(&formats.library);
@@ -145,19 +142,19 @@ impl App {
                     .recompute_rendered_details(&formats.playlists);
                 self.playlists
                     .recompute_rendered_queue(&formats.queue, &self.queues);
-                #[cfg(target_os = "windows")]
-                {
-                    crate::window_decorations::snap_layouts::sync_state(
-                        self.use_custom_titlebar(),
-                        self.current_titlebar_height(),
-                    );
-                    crate::window_decorations::sync_titlebar_theme(
-                        None,
-                        &self.theme_manager.current_config,
-                    )
+
+                cfg_select! {
+                    windows => {
+                        cadence_window::snap_layouts::sync_state(
+                            self.use_custom_titlebar(),
+                            self.current_titlebar_height(),
+                        );
+                        cadence_window::sync_titlebar_theme(None, &self.theme_manager.current_config)
+                    }
+                    _ => {
+                        Task::none()
+                    }
                 }
-                #[cfg(not(target_os = "windows"))]
-                Task::none()
             }
 
             Message::OpenConfigFolder => {
@@ -174,7 +171,7 @@ impl App {
                 } else {
                     Some(font_name.trim().to_string())
                 };
-                self.fonts.set_ui(font_opt);
+                self.fonts.ui.set_family(font_opt);
                 self.save_config_task()
             }
 

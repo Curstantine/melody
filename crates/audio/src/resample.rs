@@ -192,10 +192,10 @@ mod tests {
     #[test]
     fn test_resampler_context_creation_with_filters() {
         let _ = ffmpeg_next::init();
-        use ffmpeg_next::format::sample::Type as SampleType;
-        use ffmpeg_next::format::Sample;
-        use ffmpeg_next::software::resampling::context::Context as ResamplerContext;
         use ffmpeg_next::ChannelLayout;
+        use ffmpeg_next::format::Sample;
+        use ffmpeg_next::format::sample::Type as SampleType;
+        use ffmpeg_next::software::resampling::context::Context as ResamplerContext;
 
         let src_format = Sample::I16(SampleType::Packed);
         let src_layout = ChannelLayout::STEREO;

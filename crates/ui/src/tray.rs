@@ -2,8 +2,8 @@ use std::sync::Arc;
 
 use tracing::{error, info};
 use tray_icon::{
-    menu::{Menu, MenuEvent, MenuId, MenuItem, PredefinedMenuItem},
     MouseButton, MouseButtonState, TrayIcon, TrayIconBuilder, TrayIconEvent,
+    menu::{Menu, MenuEvent, MenuId, MenuItem, PredefinedMenuItem},
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

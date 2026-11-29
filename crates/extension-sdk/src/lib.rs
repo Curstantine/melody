@@ -11,7 +11,7 @@ pub mod __private {
     pub use serde_json;
 }
 
-pub use guest::{dispatch_request, Extension};
+pub use guest::{Extension, dispatch_request};
 pub use permissions::ExtensionPermission;
 pub use settings::{
     ExtensionConfigEntry, SelectChoice, SettingKind, SettingOption, SettingValue, SettingsMap,

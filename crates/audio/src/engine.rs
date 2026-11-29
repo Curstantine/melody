@@ -1,13 +1,13 @@
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
-use crossbeam_channel::{unbounded, Receiver, Sender};
-use ringbuf::traits::{Consumer, Observer, Producer, Split};
+use crossbeam_channel::{Receiver, Sender, unbounded};
 use ringbuf::HeapRb;
+use ringbuf::traits::{Consumer, Observer, Producer, Split};
 use thiserror::Error;
 use tracing::{error, info, warn};
 
@@ -613,7 +613,7 @@ fn pop_samples_with_boundary(data: &mut [f32], state: &mut CallbackState) -> usi
             *state.current_boundary = state.boundary_consumer.try_pop();
         }
 
-        if let Some(ref mut b) = state.current_boundary {
+        if let Some(b) = state.current_boundary {
             let target = b.switch_at_sample;
             if *state.consumed_samples >= target {
                 let next_dur = b.next_duration_ms;
@@ -996,7 +996,7 @@ fn handle_command(
                         flush_audio_buffer(flush_flag, has_active_stream);
                         *written_samples = 0;
 
-                        if let Some(ref mut next) = next_track {
+                        if let Some(next) = next_track {
                             next.seek_to_start();
                         }
 
@@ -1031,10 +1031,10 @@ mod tests {
 
     #[test]
     fn test_ring_buffer_flush_synchronization() {
-        use ringbuf::traits::{Consumer, Producer, Split};
         use ringbuf::HeapRb;
-        use std::sync::atomic::{AtomicBool, Ordering};
+        use ringbuf::traits::{Consumer, Producer, Split};
         use std::sync::Arc;
+        use std::sync::atomic::{AtomicBool, Ordering};
         use std::thread;
         use std::time::Duration;
 
@@ -1138,8 +1138,8 @@ mod tests {
 
     #[test]
     fn test_gapless_status_and_boundary_transition() {
-        use ringbuf::traits::{Producer, Split};
         use ringbuf::HeapRb;
+        use ringbuf::traits::{Producer, Split};
         use std::sync::atomic::AtomicBool;
 
         let status = AudioStatus::new();

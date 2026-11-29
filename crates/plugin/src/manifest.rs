@@ -2,7 +2,7 @@ use std::collections::{BTreeMap, HashSet};
 use std::path::{Component, Path, PathBuf};
 
 use melody_extension_sdk::{
-    ExtensionPermission, SettingKind, SettingOption, SettingValue, SettingsMap, ABI_VERSION,
+    ABI_VERSION, ExtensionPermission, SettingKind, SettingOption, SettingValue, SettingsMap,
 };
 use serde::{Deserialize, Serialize};
 

@@ -1,13 +1,15 @@
 use std::collections::VecDeque;
 
 use super::ScrollOffset;
-use iced::widget::{column, container, mouse_area, row, scrollable, text_input, Space, Widget};
+use iced::widget::{Space, Widget, column, container, mouse_area, row, scrollable, text_input};
 use iced::{Alignment, Element, Length};
-use model::{format_template, SortDirection, SortField, TrackFilter, TrackRow};
+use model::{SortDirection, SortField, TrackFilter, TrackRow, format_template};
 
+use crate::app::context_menu::TrackMenuContext;
 use crate::message::Message;
-use component::{self, button, icons, styles, text, TrackMenuContext};
-use theme::ThemeConfig;
+use cadence_component::{self as component, button, icons, styles, text};
+use cadence_font::Font;
+use cadence_theme::ThemeConfig;
 
 /// Fixed pixel height of a single track row. The virtualization math depends on
 /// every row rendering at exactly this height.
@@ -309,7 +311,7 @@ impl LibraryView {
     pub fn view<'a>(
         &'a self,
         theme_cfg: &'a ThemeConfig,
-        font: impl Into<font::Font>,
+        font: impl Into<Font>,
         current_track_id: Option<i64>,
         is_playing: bool,
         format_cfg: &'a layout::LibraryFormatConfig,
@@ -370,13 +372,15 @@ impl LibraryView {
                 .on_press(Message::SortChanged(field))
         };
 
-        let mut table_header = row![container(
-            text(font, "#")
-                .size(font.px(12.0))
-                .color(theme_cfg.text_muted),
-        )
-        .width(36)
-        .center_x(36),]
+        let mut table_header = row![
+            container(
+                text(font, "#")
+                    .size(font.px(12.0))
+                    .color(theme_cfg.text_muted),
+            )
+            .width(36)
+            .center_x(36),
+        ]
         .spacing(8)
         .align_y(Alignment::Center)
         .padding(iced::Padding {
@@ -576,9 +580,9 @@ impl LibraryView {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use cadence_theme::ThemeConfig;
     use layout::LibraryFormatConfig;
     use model::TrackRow;
-    use theme::ThemeConfig;
 
     /// Simulated catalog size for the virtualization tests.
     const LARGE_LIBRARY_TRACK_COUNT: usize = 100_000;

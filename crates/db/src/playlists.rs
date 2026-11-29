@@ -9,7 +9,7 @@ use model::PlaylistSummary;
 
 use crate::helpers::sanitize_db_text;
 use crate::{DbError, LibraryDatabase, SQL_IN_CLAUSE_CHUNK_SIZE};
-use playlist::{parse_m3u, PlaylistItem, PlaylistResolution};
+use playlist::{PlaylistItem, PlaylistResolution, parse_m3u};
 
 impl LibraryDatabase {
     /// Registers or refreshes a playlist file reference.

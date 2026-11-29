@@ -2,10 +2,7 @@
 
 use app::App;
 use config::{AppConfig, AppState};
-use iced::{
-    window::{self, Position},
-    Size,
-};
+use iced::Size;
 use tracing::info;
 
 mod app;
@@ -13,8 +10,6 @@ mod layout_view;
 mod message;
 mod tray;
 mod views;
-#[cfg(target_os = "windows")]
-mod window_decorations;
 
 #[cfg(feature = "tracy")]
 #[global_allocator]
@@ -70,50 +65,31 @@ fn main() -> iced::Result {
     .theme(App::theme)
     .subscription(App::subscription);
 
-    if let Some(ref font_name) = config.fonts.ui {
-        info!("Setting default font from saved config to: {font_name}");
-        builder = builder.default_font(font::font_from_family_name(Some(font_name)));
+    if let Some(ref font_name) = config.fonts.ui.family {
+        info!("Setting ui font from saved config to: {font_name}");
+        builder = builder.default_font(config.fonts.ui.iced_font());
     }
 
     builder.run()
 }
 
-pub fn build_window_settings(config: &AppConfig, width: f32, height: f32) -> window::Settings {
+pub fn build_window_settings(
+    config: &AppConfig,
+    width: f32,
+    height: f32,
+) -> iced::window::Settings {
     let app_icon =
         iced::window::icon::from_file_data(include_bytes!("../../../assets/melody.png"), None).ok();
 
-    let mut window_settings = window::Settings {
-        icon: app_icon,
+    cadence_window::build_window_settings(cadence_window::WindowSettingsOptions {
         size: Size::new(width, height),
         min_size: Some(Size::new(
             config::WINDOW_MIN_WIDTH,
             config::WINDOW_MIN_HEIGHT,
         )),
-        position: Position::Centered,
-        decorations: !config.custom_titlebar,
+        icon: app_icon,
+        custom_titlebar: config.custom_titlebar,
         exit_on_close_request: false,
-        ..Default::default()
-    };
-
-    #[cfg(target_os = "windows")]
-    {
-        use iced::window::settings::platform::CornerPreference;
-        window_settings.platform_specific.undecorated_shadow = true;
-        window_settings.platform_specific.corner_preference = CornerPreference::Round;
-    }
-
-    #[cfg(target_os = "linux")]
-    {
-        window_settings.platform_specific.application_id = path::app_name().to_string();
-    }
-
-    #[cfg(target_os = "macos")]
-    {
-        if !config.custom_titlebar {
-            window_settings.platform_specific.titlebar_transparent = true;
-            window_settings.platform_specific.fullsize_content_view = true;
-        }
-    }
-
-    window_settings
+        application_id: Some(path::app_name().to_string()),
+    })
 }

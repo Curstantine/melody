@@ -1,14 +1,14 @@
 use std::path::PathBuf;
 
-use iced::widget::operation::scrollable::{snap_to, RelativeOffset};
-use iced::widget::operation::Animation;
 use iced::Task;
+use iced::widget::operation::Animation;
+use iced::widget::operation::scrollable::{RelativeOffset, snap_to};
 use model::{SortDirection, SortField, TrackFilter, TrackRow};
-use playlist::{write_m3u, PlaylistEntry};
+use playlist::{PlaylistEntry, write_m3u};
 use tracing::warn;
 
 use crate::message::Message;
-use ::queue::{queue_window_for_start, QueueSource, DEFAULT_QUEUE_NAME};
+use ::queue::{DEFAULT_QUEUE_NAME, QueueSource, queue_window_for_start};
 use config::PlaylistSection;
 
 use super::*;
@@ -61,7 +61,7 @@ impl App {
                 self.playlists.reset_queue_window();
                 if was_active && was_playing_deleted {
                     self.current_track = None;
-                    self.player_bar.update_track(None);
+                    self.sync_player_bar_track();
                     self.current_track_id = None;
                     self.current_cover = None;
                     self.current_now_playing_cover = None;

@@ -11,14 +11,14 @@ use tracing::{error, info, warn};
 use wasmi::Engine;
 
 use crate::installer::{
-    discover_extensions, install_extension_from_path, uninstall_extension as remove_user_extension,
-    DiscoveredExtension,
+    DiscoveredExtension, discover_extensions, install_extension_from_path,
+    uninstall_extension as remove_user_extension,
 };
 use crate::manifest::{
-    merge_settings_with_schema, ExtensionManifest, ExtensionOrigin, ExtensionSnapshot,
-    ExtensionStatus,
+    ExtensionManifest, ExtensionOrigin, ExtensionSnapshot, ExtensionStatus,
+    merge_settings_with_schema,
 };
-use crate::runtime::{create_engine, ExtensionActionOutcome, WasmExtensionHandle};
+use crate::runtime::{ExtensionActionOutcome, WasmExtensionHandle, create_engine};
 use crate::types::{PlayerAction, TrackMetadata};
 
 struct ManagedExtension {

@@ -8,8 +8,8 @@ pub mod types;
 pub use manager::PluginManager;
 pub use manifest::{ExtensionManifest, ExtensionOrigin, ExtensionSnapshot, ExtensionStatus};
 pub use melody_extension_sdk::{
-    ExtensionConfigEntry, ExtensionPermission, SelectChoice, SettingKind, SettingOption,
-    SettingValue, SettingsMap, ABI_VERSION,
+    ABI_VERSION, ExtensionConfigEntry, ExtensionPermission, SelectChoice, SettingKind,
+    SettingOption, SettingValue, SettingsMap,
 };
 pub use runtime::ExtensionActionOutcome;
 pub use types::{PlayerAction, TrackMetadata};

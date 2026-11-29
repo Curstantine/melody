@@ -1,12 +1,13 @@
-use iced::widget::{column, container, mouse_area, row, scrollable, text_input, Space, Widget};
+use cadence_component::{self as component, button, icons, styles, text};
+use cadence_font::Font;
+use cadence_theme::ThemeConfig;
+use iced::widget::{Space, Widget, column, container, mouse_area, row, scrollable, text_input};
 use iced::{Alignment, Element, Length};
 
-use ::queue::{queue_window_for_start, queue_window_start, QueueStore, QUEUE_ROW_HEIGHT};
-use component::{self, button, icons, styles, text, TrackMenuContext};
-use model::{format_template, FieldLookup};
-use theme::ThemeConfig;
-
+use crate::app::context_menu::TrackMenuContext;
 use crate::message::Message;
+use crate::queue::{QUEUE_ROW_HEIGHT, QueueStore, queue_window_for_start, queue_window_start};
+use model::{FieldLookup, format_template};
 
 use super::*;
 
@@ -103,7 +104,7 @@ impl PlaylistsView {
     pub(super) fn view_detail<'a>(
         &'a self,
         theme_cfg: &'a ThemeConfig,
-        font: font::Font,
+        font: Font,
         dragging_detail: Option<(i64, usize)>,
         playlists_fmt: &'a layout::PlaylistsFormatConfig,
     ) -> Element<'a, Message> {
@@ -352,7 +353,7 @@ impl PlaylistsView {
     pub(crate) fn view_queues<'a>(
         &'a self,
         theme_cfg: &'a ThemeConfig,
-        font: impl Into<font::Font>,
+        font: impl Into<Font>,
         store: &'a QueueStore,
         dragging_track: Option<(u64, usize)>,
         queue_fmt: &'a layout::QueueFormatConfig,

@@ -1,8 +1,8 @@
 use std::path::PathBuf;
 
-use iced::widget::operation::scrollable::{scroll_to, AbsoluteOffset};
-use iced::widget::operation::Animation;
 use iced::Task;
+use iced::widget::operation::Animation;
+use iced::widget::operation::scrollable::{AbsoluteOffset, scroll_to};
 
 use crate::message::Message;
 use config::{PlaylistSection, SettingsTab, ViewTab};
@@ -182,24 +182,18 @@ impl App {
                 Task::batch([save_task, max_task, refresh_task])
             }
 
-            Message::TitlebarPressed => {
-                let now = std::time::Instant::now();
-                let is_double_click = self
-                    .last_titlebar_press
-                    .is_some_and(|prev| now.duration_since(prev).as_millis() < 350);
-                if is_double_click {
-                    self.last_titlebar_press = None;
-                    iced::window::oldest().and_then(|id| {
+            Message::TitlebarPressed => match self.titlebar_press.record_press() {
+                cadence_window::TitlebarPressOutcome::ToggleMaximized => iced::window::oldest()
+                    .and_then(|id| {
                         Task::batch([
                             iced::window::toggle_maximize(id),
                             iced::window::is_maximized(id).map(Message::WindowMaximizedChanged),
                         ])
-                    })
-                } else {
-                    self.last_titlebar_press = Some(now);
+                    }),
+                cadence_window::TitlebarPressOutcome::DragStarted => {
                     iced::window::oldest().and_then(iced::window::drag)
                 }
-            }
+            },
 
             Message::WindowDragResize(direction) => {
                 if self.is_maximized {
@@ -256,12 +250,12 @@ impl App {
                 let mut tasks = vec![];
 
                 #[cfg(target_os = "windows")]
-                tasks.push(crate::window_decorations::sync_titlebar_theme(
+                tasks.push(cadence_window::sync_titlebar_theme(
                     Some(id),
                     &self.theme_manager.current_config,
                 ));
                 #[cfg(target_os = "windows")]
-                tasks.push(crate::window_decorations::snap_layouts::install_hook(
+                tasks.push(cadence_window::snap_layouts::install_hook(
                     id,
                     self.use_custom_titlebar(),
                     self.current_titlebar_height(),
@@ -315,7 +309,7 @@ impl App {
                 self.custom_titlebar = enabled;
 
                 #[cfg(target_os = "windows")]
-                crate::window_decorations::snap_layouts::sync_state(
+                cadence_window::snap_layouts::sync_state(
                     self.use_custom_titlebar(),
                     self.current_titlebar_height(),
                 );
@@ -324,10 +318,7 @@ impl App {
                     self.save_config_task(),
                     iced::window::oldest().and_then(iced::window::toggle_decorations),
                     #[cfg(target_os = "windows")]
-                    crate::window_decorations::sync_titlebar_theme(
-                        None,
-                        &self.theme_manager.current_config,
-                    ),
+                    cadence_window::sync_titlebar_theme(None, &self.theme_manager.current_config),
                 ])
             }
 

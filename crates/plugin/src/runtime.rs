@@ -8,10 +8,10 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use crossbeam_channel::Sender;
 use melody_extension_sdk::{
-    BrowserAuthRequest, BrowserAuthResponse, ExtensionPermission, ExtensionPlayerAction,
-    ExtensionRequest, ExtensionResponse, HttpMethod, HttpRequest, HttpResponse, LogLevel,
-    LyricsRequest, RepeatMode, SettingOption, SettingUpdate, SettingValue, SettingsMap,
-    ABI_VERSION,
+    ABI_VERSION, BrowserAuthRequest, BrowserAuthResponse, ExtensionPermission,
+    ExtensionPlayerAction, ExtensionRequest, ExtensionResponse, HttpMethod, HttpRequest,
+    HttpResponse, LogLevel, LyricsRequest, RepeatMode, SettingOption, SettingUpdate, SettingValue,
+    SettingsMap,
 };
 use tracing::{debug, error, info, trace, warn};
 use wasmi::{

@@ -27,12 +27,13 @@ db.workspace = true
 audio.workspace = true
 plugin.workspace = true
 updater.workspace = true
-theme.workspace = true
-font.workspace = true
+cadence-theme.workspace = true
+cadence-font.workspace = true
 layout.workspace = true
 queue.workspace = true
 config.workspace = true
-component.workspace = true
+cadence-component.workspace = true
+cadence-window.workspace = true
 lyrics.workspace = true
 media_controls.workspace = true
 
@@ -73,18 +74,6 @@ ffmpeg = ["audio/ffmpeg", "metadata/ffmpeg"]
 symphonia = ["audio/symphonia", "metadata/symphonia"]
 tracy = ["dep:tracy-client", "dep:tracing-tracy"]
 hot = ["iced/hot"]
-
-[target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.61", features = [
-    "Win32_Graphics_Dwm",
-    "Win32_Graphics_Gdi",
-    "Win32_Foundation",
-    "Win32_UI_Controls",
-    "Win32_UI_HiDpi",
-    "Win32_UI_Input_KeyboardAndMouse",
-    "Win32_UI_Shell",
-    "Win32_UI_WindowsAndMessaging",
-] }
 
 [build-dependencies]
 winres = "0.1"

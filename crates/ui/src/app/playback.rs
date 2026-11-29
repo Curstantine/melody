@@ -1,8 +1,8 @@
 use std::{path::PathBuf, time::Duration};
 
-use iced::widget::operation::scrollable::{scroll_to, AbsoluteOffset};
-use iced::widget::operation::Animation;
 use iced::Task;
+use iced::widget::operation::Animation;
+use iced::widget::operation::scrollable::{AbsoluteOffset, scroll_to};
 use model::TrackRow;
 use plugin::{PlayerAction, TrackMetadata};
 use tracing::info;
@@ -138,7 +138,7 @@ impl App {
                         };
 
                         self.current_track = Some(track);
-                        self.player_bar.update_track(self.current_track.as_ref());
+                        self.sync_player_bar_track();
                         self.sync_now_playing();
                         self.current_track_id = Some(track_id);
                         self.duration_ms = duration_ms;
@@ -263,7 +263,7 @@ impl App {
                         self.now_playing.update_active_lyric_line(self.position_ms)
                     {
                         let target_y = (active_idx as f32
-                            * NowPlayingView::line_stride(self.fonts.lyrics_size)
+                            * NowPlayingView::line_stride(self.fonts.lyrics.size)
                             - 90.0)
                             .max(0.0);
                         return scroll_to(
@@ -305,7 +305,7 @@ impl App {
                     let file_path = track.file_path.clone();
 
                     self.current_track = Some(track);
-                    self.player_bar.update_track(self.current_track.as_ref());
+                    self.sync_player_bar_track();
                     self.current_track_id = Some(track_id);
                     self.position_ms = 0;
                     self.duration_ms = duration_ms;
@@ -359,7 +359,7 @@ impl App {
                     let album = track.album.clone();
 
                     self.current_track = Some(track);
-                    self.player_bar.update_track(self.current_track.as_ref());
+                    self.sync_player_bar_track();
                     self.current_track_id = Some(track_id);
                     self.position_ms = 0;
                     self.duration_ms = duration_ms;
@@ -382,7 +382,7 @@ impl App {
                 if let Some(track) = *maybe_track {
                     if self.current_track_id == Some(track.id) {
                         self.current_track = Some(track);
-                        self.player_bar.update_track(self.current_track.as_ref());
+                        self.sync_player_bar_track();
                         self.sync_now_playing();
                     }
                 }
@@ -710,6 +710,19 @@ impl App {
         }
         self.library
             .get_next_row(self.current_track_id, self.is_shuffle, self.position_ms)
+    }
+
+    pub(crate) fn sync_player_bar_track(&mut self) {
+        self.player_bar_subtitle = match &self.current_track {
+            Some(t) => format!("{} • {}", t.artist, t.album),
+            None => String::new(),
+        };
+        let duration = self
+            .current_track
+            .as_ref()
+            .map(|t| t.duration_ms)
+            .unwrap_or(0);
+        self.player_bar.update_position(0, duration);
     }
 
     pub(crate) fn sync_now_playing(&mut self) {

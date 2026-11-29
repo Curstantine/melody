@@ -1,13 +1,16 @@
-use iced::widget::{column, container, mouse_area, row, stack, Space, Widget};
+use iced::widget::{Space, Widget, column, container, mouse_area, row, stack};
 use iced::{Element, Length};
 
 use crate::app::App;
 use crate::message::Message;
-use crate::views::{self, StatusBar, StatusBarContext};
-use component::{button, icons, styles, text};
+use crate::views::{StatusBar, StatusBarContext};
+use cadence_component::{
+    PlayerBarActions, PlayerPlaybackState, PlayerTrackInfo, button, icons, styles, text,
+};
+use cadence_theme::ThemeConfig;
+use cadence_window::WindowControlMessages;
 use config::ViewTab;
 use layout::schema::{ContainerStyle, LayoutComponent, LayoutNode, Orientation};
-use theme::ThemeConfig;
 
 impl App {
     pub fn render_layout<'a>(&'a self, theme_cfg: &'a ThemeConfig) -> Element<'a, Message> {
@@ -155,7 +158,7 @@ impl App {
 
             LayoutComponent::Tracks => container(self.library.view(
                 theme_cfg,
-                self.fonts.ui_font(),
+                self.fonts.ui.font(),
                 self.current_track_id,
                 self.is_playing,
                 &self.layout_manager.current_template.view_formats.library,
@@ -167,7 +170,7 @@ impl App {
 
             LayoutComponent::Albums => container(self.albums.view(
                 theme_cfg,
-                self.fonts.ui_font(),
+                self.fonts.ui.font(),
                 &self.layout_manager.current_template.view_formats.albums,
             ))
             .width(Length::Fill)
@@ -177,7 +180,7 @@ impl App {
 
             LayoutComponent::Artists => container(self.artists.view(
                 theme_cfg,
-                self.fonts.ui_font(),
+                self.fonts.ui.font(),
                 &self.layout_manager.current_template.view_formats.artists,
             ))
             .width(Length::Fill)
@@ -187,7 +190,7 @@ impl App {
 
             LayoutComponent::Playlists => container(self.playlists.view(
                 theme_cfg,
-                self.fonts.ui_font(),
+                self.fonts.ui.font(),
                 &self.queues,
                 self.dragging_queue_track,
                 self.dragging_detail,
@@ -201,7 +204,7 @@ impl App {
 
             LayoutComponent::Queue => container(self.playlists.view_queues(
                 theme_cfg,
-                self.fonts.ui_font(),
+                self.fonts.ui.font(),
                 &self.queues,
                 self.dragging_queue_track,
                 &self.layout_manager.current_template.view_formats.queue,
@@ -243,45 +246,74 @@ impl App {
 
             LayoutComponent::PlayerBar => self.player_bar.view(
                 theme_cfg,
-                self.fonts.ui_font(),
-                self.current_track.as_ref(),
+                self.fonts.ui.font(),
+                self.player_track_info(),
+                "Melody",
                 self.current_cover.as_ref(),
-                self.is_playing,
-                self.position_ms,
-                self.duration_ms,
-                self.volume,
-                self.is_shuffle,
-                self.repeat_mode,
+                PlayerPlaybackState {
+                    is_playing: self.is_playing,
+                    position_ms: self.position_ms,
+                    duration_ms: self.duration_ms,
+                    volume: self.volume,
+                    is_shuffle: self.is_shuffle,
+                    repeat_mode: to_cadence_repeat_mode(self.repeat_mode),
+                },
+                PlayerBarActions {
+                    on_previous: Message::PreviousTrack,
+                    on_toggle_play_pause: Message::TogglePlayPause,
+                    on_stop: Message::Stop,
+                    on_next: Message::NextTrack,
+                    on_seek: Message::Seek,
+                    on_seek_finished: Message::SeekFinished,
+                    on_volume_changed: Message::VolumeChanged,
+                    on_volume_release: Some(Message::SaveState),
+                    on_toggle_mute: Message::ToggleMute,
+                    on_toggle_shuffle: Message::ToggleShuffle,
+                    on_toggle_repeat: Message::ToggleRepeat,
+                    on_track_right_press: Some(Message::OpenPlayerBarContextMenu),
+                },
             ),
 
             LayoutComponent::TrackInfo => container(self.player_bar.view_track_info(
                 theme_cfg,
-                self.fonts.ui_font(),
-                self.current_track.as_ref(),
+                self.fonts.ui.font(),
+                self.player_track_info(),
+                "Melody",
                 self.current_cover.as_ref(),
+                Some(Message::OpenPlayerBarContextMenu),
             ))
             .padding([4, 8])
             .boxed(),
 
-            LayoutComponent::PlayerControls => {
-                container(self.player_bar.view_controls(theme_cfg, self.is_playing))
-                    .padding([4, 8])
-                    .boxed()
-            }
+            LayoutComponent::PlayerControls => container(self.player_bar.view_controls(
+                theme_cfg,
+                self.is_playing,
+                Message::PreviousTrack,
+                Message::TogglePlayPause,
+                Message::Stop,
+                Message::NextTrack,
+            ))
+            .padding([4, 8])
+            .boxed(),
 
             LayoutComponent::SeekBar => container(self.player_bar.view_seek_bar(
                 theme_cfg,
-                self.fonts.ui_font(),
+                self.fonts.ui.font(),
                 self.position_ms,
                 self.duration_ms,
+                Message::Seek,
+                Message::SeekFinished,
             ))
             .padding([4, 8])
             .boxed(),
 
             LayoutComponent::VolumeControl => container(self.player_bar.view_volume(
                 theme_cfg,
-                self.fonts.ui_font(),
+                self.fonts.ui.font(),
                 self.volume,
+                Message::VolumeChanged,
+                Some(Message::SaveState),
+                Message::ToggleMute,
             ))
             .padding([4, 8])
             .boxed(),
@@ -290,13 +322,15 @@ impl App {
                 theme_cfg,
                 self.is_shuffle,
                 self.repeat_mode,
+                Message::ToggleShuffle,
+                Message::ToggleRepeat,
             ))
             .padding([4, 8])
             .boxed(),
 
             LayoutComponent::StatusBar => StatusBar::view(
                 theme_cfg,
-                self.fonts.ui_font(),
+                self.fonts.ui.font(),
                 self.create_status_bar_context(),
             ),
         }
@@ -323,7 +357,7 @@ impl App {
                 theme_cfg.text_muted
             };
 
-            let ui_font = self.fonts.ui_font();
+            let ui_font = self.fonts.ui.font();
             let tab_inner = row![
                 icons::icon(view_tab_icon_svg(tab), 12.0, tab_icon_color),
                 text(ui_font, tab.label())
@@ -402,10 +436,15 @@ impl App {
                     if show_settings {
                         nav_row = nav_row.push(settings_btn.boxed());
                     }
-                    nav_row = nav_row.push(views::window_controls_row(
+                    nav_row = nav_row.push(cadence_window::window_controls_row(
                         theme_cfg,
                         self.is_maximized,
                         self.is_window_focused,
+                        WindowControlMessages {
+                            on_minimize: Message::WindowMinimize,
+                            on_toggle_maximize: Message::WindowToggleMaximize,
+                            on_close: Message::WindowClose,
+                        },
                     ));
 
                     let pad = iced::Padding {
@@ -456,8 +495,8 @@ impl App {
                                 theme_cfg.text_muted
                             },
                         ),
-                        text(self.fonts.ui_font(), "Settings")
-                            .size(self.fonts.ui_font().px(11.0))
+                        text(self.fonts.ui.font(), "Settings")
+                            .size(self.fonts.ui.font().px(11.0))
                             .line_height(1.0)
                             .color(if settings_is_selected {
                                 theme_cfg.primary
@@ -495,7 +534,7 @@ impl App {
 
     pub fn render_main_view<'a>(&'a self, theme_cfg: &'a ThemeConfig) -> Element<'a, Message> {
         let view_formats = &self.layout_manager.current_template.view_formats;
-        let font = self.fonts.ui_font();
+        let font = self.fonts.ui.font();
         match self.active_tab {
             ViewTab::Tracks => self.library.view(
                 theme_cfg,
@@ -543,8 +582,8 @@ impl App {
 
         self.settings.view(
             theme_cfg,
-            self.fonts.ui_font(),
-            views::settings::SettingsContext {
+            self.fonts.ui.font(),
+            crate::views::settings::SettingsContext {
                 theme_names: self.theme_manager.theme_names(),
                 active_theme_name: &self.theme_manager.active_theme_name,
                 layout_names: self.layout_manager.layout_names(),
@@ -556,10 +595,10 @@ impl App {
                 page_size: self.library.page_size,
                 album_tile_width: self.albums.tile_width,
                 artist_tile_width: self.artists.tile_width,
-                lyrics_font: self.fonts.lyrics.as_deref(),
-                lyrics_font_size: self.fonts.lyrics_size,
-                primary_font: self.fonts.ui.as_deref(),
-                ui_font_size: self.fonts.ui_size,
+                lyrics_font: self.fonts.lyrics.family.as_deref(),
+                lyrics_font_size: self.fonts.lyrics.size,
+                primary_font: self.fonts.ui.family.as_deref(),
+                ui_font_size: self.fonts.ui.size,
                 total_tracks: self.library_counts.tracks,
                 total_albums: self.library_counts.albums,
                 total_artists: self.library_counts.artists,
@@ -623,6 +662,13 @@ impl App {
             scan_progress: self.scan_progress,
             is_generating_thumbnails: self.is_generating_thumbnails,
         }
+    }
+
+    fn player_track_info(&self) -> Option<PlayerTrackInfo<'_>> {
+        self.current_track.as_ref().map(|t| PlayerTrackInfo {
+            title: &t.title,
+            subtitle: &self.player_bar_subtitle,
+        })
     }
 }
 

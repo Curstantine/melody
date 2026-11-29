@@ -1,13 +1,14 @@
-use iced::widget::{column, container, image, responsive, row, scrollable, stack, Space, Widget};
+use iced::widget::{Space, Widget, column, container, image, responsive, row, scrollable, stack};
 use iced::{Alignment, ContentFit, Element, Length};
 use metadata::AudioTechnicalInfo;
 use model::{ParsedLyrics, Track, TrackRow};
 
 use crate::message::Message;
-use component::{self, button, icons, styles, text};
-use theme::ThemeConfig;
+use cadence_component::{self as component, button, icons, styles, text};
+use cadence_theme::ThemeConfig;
+use config::FontConfig;
 
-use super::{collapsible_size, ScrollOffset};
+use super::{ScrollOffset, collapsible_size};
 
 pub const INFO_PANEL_WIDTH: f32 = 340.0;
 const COVER_ART_GAP: f32 = 16.0;
@@ -173,7 +174,7 @@ impl NowPlayingView {
     pub fn view<'a>(
         &'a self,
         theme_cfg: &'a ThemeConfig,
-        fonts: &'a font::FontConfig,
+        fonts: &'a FontConfig,
         current_track: Option<&'a Track>,
         current_cover: Option<&'a image::Handle>,
         blurred_cover: Option<&'a image::Handle>,
@@ -185,9 +186,9 @@ impl NowPlayingView {
     ) -> Element<'a, Message> {
         let content: Element<'a, Message> = match current_track {
             Some(track) => {
-                let ui_font = fonts.ui_font();
-                let lyrics_font = fonts.lyrics_font();
-                let base_size = u32::from(fonts.lyrics_size);
+                let ui_font = fonts.ui.font();
+                let lyrics_font = fonts.lyrics.iced_font_or(ui_font.family);
+                let base_size = u32::from(fonts.lyrics.size);
                 let inactive_size = base_size.saturating_sub(1).max(10);
                 let active_size = base_size.saturating_add(1);
 
@@ -217,7 +218,7 @@ impl NowPlayingView {
                                 inactive_size
                             };
                             let lyric_btn = button(
-                                text(fonts.ui_font().family, display_text)
+                                text(fonts.ui.font().family, display_text)
                                     .size(line_size)
                                     .color(line_color)
                                     .font(lyrics_font),
@@ -230,14 +231,14 @@ impl NowPlayingView {
                         }
                         col.boxed()
                     }
-                    Some(ParsedLyrics::Plain(lyr)) => text(fonts.ui_font().family, lyr)
+                    Some(ParsedLyrics::Plain(lyr)) => text(fonts.ui.font().family, lyr)
                         .size(base_size)
                         .color(theme_cfg.text)
                         .font(lyrics_font)
                         .boxed(),
                     None => {
                         if let Some(ref lyr) = self.current_lyrics {
-                            text(fonts.ui_font().family, lyr)
+                            text(fonts.ui.font().family, lyr)
                                 .size(base_size)
                                 .color(theme_cfg.text)
                                 .font(lyrics_font)
@@ -417,9 +418,11 @@ impl NowPlayingView {
                     // Technical Details Section ("Properties", size 11, without icon)
                     let tech_info_section: Element<'a, Message> =
                         if !self.cached.tech_properties.is_empty() {
-                            let mut prop_col = column![text(ui_font, "Properties")
-                                .size(ui_font.px(11.0))
-                                .color(theme_cfg.primary),]
+                            let mut prop_col = column![
+                                text(ui_font, "Properties")
+                                    .size(ui_font.px(11.0))
+                                    .color(theme_cfg.primary),
+                            ]
                             .spacing(4);
 
                             for (label, val) in &self.cached.tech_properties {
@@ -538,7 +541,7 @@ impl NowPlayingView {
             }
             None => container(component::empty_state(
                 theme_cfg,
-                fonts.ui_font().family,
+                fonts.ui.font().family,
                 "No track playing",
                 "Select a song from the library to view track details and lyrics",
             ))
@@ -585,9 +588,9 @@ impl NowPlayingView {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use cadence_theme::ThemeConfig;
     use metadata::AudioTechnicalInfo;
     use model::{Track, TrackRow};
-    use theme::ThemeConfig;
 
     #[test]
     fn test_now_playing_scroll_state() {
@@ -631,7 +634,7 @@ mod tests {
     #[test]
     fn test_now_playing_empty_state_renders() {
         let theme_cfg = ThemeConfig::default();
-        let fonts = font::FontConfig::default();
+        let fonts = FontConfig::default();
         let now_playing_view = NowPlayingView::default();
 
         let _element = now_playing_view.view(
@@ -651,7 +654,7 @@ mod tests {
     #[test]
     fn test_now_playing_with_track_and_next_track() {
         let theme_cfg = ThemeConfig::default();
-        let fonts = font::FontConfig::default();
+        let fonts = FontConfig::default();
 
         let track = Track {
             id: 1,

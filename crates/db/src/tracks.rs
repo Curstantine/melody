@@ -3,7 +3,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use turso::params;
 
-use model::{intern, NewTrack, SortDirection, SortField, Track, TrackFilter, TrackRow};
+use model::{NewTrack, SortDirection, SortField, Track, TrackFilter, TrackRow, intern};
 
 use crate::helpers::{
     filter_clause, map_track_row, map_track_row_summary, sanitize_db_opt, sanitize_db_text,

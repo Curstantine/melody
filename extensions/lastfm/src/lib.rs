@@ -2,8 +2,8 @@ use std::fmt::Write;
 
 use md5::{Digest, Md5};
 use melody_extension_sdk::{
-    host, register_extension, BrowserAuthRequest, Extension, HttpMethod, HttpRequest, SettingValue,
-    SettingsMap, TrackInfo,
+    BrowserAuthRequest, Extension, HttpMethod, HttpRequest, SettingValue, SettingsMap, TrackInfo,
+    host, register_extension,
 };
 
 pub const DEFAULT_LASTFM_API_URL: &str = "https://ws.audioscrobbler.com/2.0/";
@@ -440,9 +440,10 @@ mod tests {
 
         host::set_mock_http_handler(|req| {
             let form = req.form.as_ref().expect("form body");
-            assert!(form
-                .iter()
-                .any(|(k, v)| k == "method" && v == "user.getInfo"));
+            assert!(
+                form.iter()
+                    .any(|(k, v)| k == "method" && v == "user.getInfo")
+            );
             assert!(form.iter().any(|(k, _)| k == "api_sig"));
             Ok(HttpResponse {
                 status: 200,
@@ -475,9 +476,10 @@ mod tests {
 
         host::set_mock_http_handler(|req| {
             let form = req.form.as_ref().expect("form body");
-            assert!(form
-                .iter()
-                .any(|(k, v)| k == "method" && v == "auth.getSession"));
+            assert!(
+                form.iter()
+                    .any(|(k, v)| k == "method" && v == "auth.getSession")
+            );
             assert!(form.iter().any(|(k, v)| k == "token" && v == "tok_123"));
             assert!(form.iter().any(|(k, _)| k == "api_sig"));
             Ok(HttpResponse {

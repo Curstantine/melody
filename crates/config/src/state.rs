@@ -1,10 +1,11 @@
 use std::{fs, path::Path};
 
+use cadence_definitions::ViewMode;
 use serde::{Deserialize, Serialize};
 use tracing::{error, info};
 
 use crate::navigation::{SettingsTab, ViewTab};
-use model::{AlbumSortField, ArtistSortField, PlaylistSortField, RepeatMode, ViewMode};
+use model::{AlbumSortField, ArtistSortField, PlaylistSortField, RepeatMode};
 
 pub const WINDOW_MIN_WIDTH: f32 = 800.0;
 pub const WINDOW_MIN_HEIGHT: f32 = 520.0;

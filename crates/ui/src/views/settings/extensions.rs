@@ -1,13 +1,14 @@
-use iced::widget::{column, container, pick_list, row, slider, text_input, toggler, Space, Widget};
+use iced::widget::{Space, Widget, column, container, pick_list, row, slider, text_input, toggler};
 use iced::{Alignment, Border, Color, Element, Length};
 
 use crate::message::Message;
-use component::{self, button, icons, styles, text};
+use cadence_component::{self as component, button, icons, styles, text};
+use cadence_font::Font;
+use cadence_theme::ThemeConfig;
 use plugin::{
     ExtensionOrigin, ExtensionPermission, ExtensionSnapshot, ExtensionStatus, SelectChoice,
     SettingKind, SettingOption, SettingValue,
 };
-use theme::ThemeConfig;
 
 use super::*;
 
@@ -15,7 +16,7 @@ impl SettingsView {
     pub(super) fn view_extensions<'a>(
         &'a self,
         theme_cfg: &'a ThemeConfig,
-        font: font::Font,
+        font: Font,
         ctx: &SettingsContext<'a>,
     ) -> Element<'a, Message> {
         let header = component::settings_header(
@@ -58,14 +59,16 @@ impl SettingsView {
             Message::OpenExtensionsFolder,
         );
 
-        let mut mgmt_col = column![row![
-            install_archive_btn,
-            install_folder_btn,
-            reload_btn,
-            open_folder_btn,
+        let mut mgmt_col = column![
+            row![
+                install_archive_btn,
+                install_folder_btn,
+                reload_btn,
+                open_folder_btn,
+            ]
+            .spacing(SPACE_MD)
+            .wrap()
         ]
-        .spacing(SPACE_MD)
-        .wrap()]
         .spacing(SECTION_SPACING);
 
         if let Some((ok, msg)) = self.extension_banner.as_ref() {
@@ -132,7 +135,7 @@ impl SettingsView {
     fn view_extension_card<'a>(
         &'a self,
         theme_cfg: &'a ThemeConfig,
-        font: font::Font,
+        font: Font,
         ext: &'a ExtensionSnapshot,
         ctx: &SettingsContext<'a>,
     ) -> Element<'a, Message> {
@@ -151,9 +154,11 @@ impl SettingsView {
         meta_parts.push_str(" • ");
         meta_parts.push_str(ext_id);
 
-        let mut left_meta = row![text(font, meta_parts)
-            .size(font.px(11.0))
-            .color(theme_cfg.text_muted)];
+        let mut left_meta = row![
+            text(font, meta_parts)
+                .size(font.px(11.0))
+                .color(theme_cfg.text_muted)
+        ];
         if ext.origin == ExtensionOrigin::User {
             left_meta = left_meta.push(pill_badge(
                 theme_cfg,
@@ -253,7 +258,7 @@ impl SettingsView {
     fn view_extension_setting<'a>(
         &'a self,
         theme_cfg: &'a ThemeConfig,
-        font: font::Font,
+        font: Font,
         ext: &'a ExtensionSnapshot,
         option: &'a SettingOption,
         saved_value: Option<&'a SettingValue>,
@@ -465,7 +470,7 @@ impl SettingsView {
 
 fn view_permissions_row<'a>(
     theme_cfg: &'a ThemeConfig,
-    font: font::Font,
+    font: Font,
     ext: &'a ExtensionSnapshot,
 ) -> Element<'a, Message> {
     let mut badges = row![].spacing(CHIP_ROW_SPACING);
@@ -506,7 +511,7 @@ fn view_permissions_row<'a>(
 
 fn action_button<'a>(
     theme_cfg: &'a ThemeConfig,
-    font: font::Font,
+    font: Font,
     icon_svg: &'static str,
     label: &'static str,
     color: Color,
@@ -528,7 +533,7 @@ fn action_button<'a>(
 
 fn pill_badge<'a>(
     theme_cfg: &'a ThemeConfig,
-    font: font::Font,
+    font: Font,
     label: impl Into<String>,
     color: Color,
 ) -> Element<'a, Message> {
@@ -548,7 +553,7 @@ fn pill_badge<'a>(
 
 fn status_banner<'a>(
     theme_cfg: &'a ThemeConfig,
-    font: font::Font,
+    font: Font,
     color: Color,
     msg: &'a str,
 ) -> Element<'a, Message> {

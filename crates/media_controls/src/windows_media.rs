@@ -3,27 +3,27 @@ mod win {
     use std::ffi::c_void;
     use std::path::PathBuf;
     use std::sync::{
-        atomic::{AtomicBool, AtomicU64, Ordering},
         Arc, RwLock,
+        atomic::{AtomicBool, AtomicU64, Ordering},
     };
     use std::time::Duration;
 
     use crossbeam_channel::{Receiver, Sender};
     use tracing::{error, info};
     use windows::{
-        core::HSTRING,
         Foundation::{TimeSpan, TypedEventHandler},
         Media::*,
         Storage::{StorageFile, Streams::RandomAccessStreamReference},
         Win32::{
             Foundation::HWND,
             System::{
-                Com::{CoInitializeEx, COINIT_MULTITHREADED},
+                Com::{COINIT_MULTITHREADED, CoInitializeEx},
                 LibraryLoader::GetModuleHandleW,
                 WinRT::ISystemMediaTransportControlsInterop,
             },
             UI::WindowsAndMessaging::{CreateWindowExW, DestroyWindow, WS_POPUP},
         },
+        core::HSTRING,
     };
 
     use plugin::{PlayerAction, TrackMetadata};
@@ -135,7 +135,7 @@ mod win {
         }
 
         fn as_isize(&self) -> isize {
-            self.0 .0 as isize
+            self.0.0 as isize
         }
     }
 
@@ -208,7 +208,7 @@ mod win {
                 .SetAutoRepeatMode(to_smtc_repeat_mode(cached_repeat));
             let _ = state.controls.SetShuffleEnabled(cached_shuffle);
 
-            if let Some(ref track) = cached_track {
+            if let Some(track) = cached_track {
                 update_metadata_and_timeline(state, track, cached_position_ms, cached_playing);
             } else {
                 let _ = state

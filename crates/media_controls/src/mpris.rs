@@ -2,16 +2,16 @@
 mod linux {
     use std::path::PathBuf;
     use std::sync::{
-        atomic::{AtomicBool, AtomicU32, AtomicU64, AtomicU8, Ordering},
         Arc, Mutex, RwLock,
+        atomic::{AtomicBool, AtomicU8, AtomicU32, AtomicU64, Ordering},
     };
     use std::time::Duration;
 
     use crossbeam_channel::Sender;
     use mpris_server::{
-        zbus::{fdo, Result as ZbusResult},
         LoopStatus, Metadata, PlaybackRate, PlaybackStatus, PlayerInterface, Property,
         RootInterface, Server, Signal, Time, TrackId, Volume,
+        zbus::{Result as ZbusResult, fdo},
     };
     use tracing::{error, info};
     use url::Url;

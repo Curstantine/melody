@@ -15,8 +15,8 @@ use symphonia::core::{
 };
 
 use crate::{
-    channel_layout_label, format_name_for_path, is_lyrics_tag_key, sanitize_tag_bytes,
-    AudioTechnicalInfo, MetadataError, ParsedTags,
+    AudioTechnicalInfo, MetadataError, ParsedTags, channel_layout_label, format_name_for_path,
+    is_lyrics_tag_key, sanitize_tag_bytes,
 };
 
 fn probe_path(path: &Path) -> Result<ProbeResult, MetadataError> {

@@ -4,8 +4,8 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use turso::Row;
 
 use model::{
-    format_duration_stack, intern, SortDirection, SortField, Track, TrackFilter, TrackPath,
-    TrackRow,
+    SortDirection, SortField, Track, TrackFilter, TrackPath, TrackRow, format_duration_stack,
+    intern,
 };
 
 use crate::DbError;

@@ -1,13 +1,14 @@
 use std::borrow::Cow;
 
 use iced::widget::{
-    column, container, image, mouse_area, row, scrollable, text_input, Space, Widget,
+    Space, Widget, column, container, image, mouse_area, row, scrollable, text_input,
 };
 use iced::{Alignment, Element, Length};
 
-use component::{self, button, icons, styles, text};
-use model::{format_template, PlaylistSortField, ViewMode};
-use theme::ThemeConfig;
+use cadence_component::{self as component, button, icons, styles, text};
+use cadence_font::Font;
+use cadence_theme::ThemeConfig;
+use model::{PlaylistSortField, ViewMode, format_template};
 
 use crate::message::Message;
 
@@ -19,7 +20,7 @@ impl PlaylistsView {
     pub(super) fn view_catalog<'a>(
         &'a self,
         theme_cfg: &'a ThemeConfig,
-        font: font::Font,
+        font: Font,
         playlists_fmt: &'a layout::PlaylistsFormatConfig,
     ) -> Element<'a, Message> {
         if self.creating {
@@ -80,7 +81,7 @@ impl PlaylistsView {
     pub(super) fn view_catalog_list<'a>(
         &'a self,
         theme_cfg: &'a ThemeConfig,
-        font: font::Font,
+        font: Font,
         playlists_fmt: &'a layout::PlaylistsFormatConfig,
     ) -> Element<'a, Message> {
         let mut list = column![].spacing(2).width(Length::Fill);
@@ -199,7 +200,7 @@ impl PlaylistsView {
     pub(super) fn view_catalog_tiles<'a>(
         &'a self,
         theme_cfg: &'a ThemeConfig,
-        font: font::Font,
+        font: Font,
         playlists_fmt: &'a layout::PlaylistsFormatConfig,
     ) -> Element<'a, Message> {
         let mut grid = column![].spacing(12).width(Length::Fill);
@@ -307,7 +308,7 @@ impl PlaylistsView {
     pub(super) fn view_new_playlist_form<'a>(
         &'a self,
         theme_cfg: &'a ThemeConfig,
-        font: font::Font,
+        font: Font,
     ) -> Element<'a, Message> {
         let input = text_input("New playlist name...", &self.new_name_input)
             .size(font.px(13.0))

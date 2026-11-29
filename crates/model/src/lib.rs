@@ -4,12 +4,12 @@ pub mod model;
 pub mod search;
 pub mod template;
 
-pub use intern::{intern, InternedStr};
+pub use intern::{InternedStr, intern};
 pub use lyrics::{LrcLine, ParsedLyrics};
 pub use model::{
-    format_duration, format_duration_stack, AlbumSortField, AlbumSummary, ArtistSortField,
-    ArtistSummary, DurationStr, NewTrack, PlaylistSortField, PlaylistSummary, QueueRecord,
-    RepeatMode, SortDirection, SortField, Track, TrackPath, TrackRow, ViewMode,
+    AlbumSortField, AlbumSummary, ArtistSortField, ArtistSummary, DurationStr, NewTrack,
+    PlaylistSortField, PlaylistSummary, QueueRecord, RepeatMode, SortDirection, SortField, Track,
+    TrackPath, TrackRow, format_duration, format_duration_stack,
 };
 pub use search::TrackFilter;
-pub use template::{format_template, FieldLookup};
+pub use template::{FieldLookup, format_template};

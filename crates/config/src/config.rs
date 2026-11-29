@@ -4,6 +4,7 @@ use melody_extension_sdk::ExtensionConfigEntry;
 use serde::{Deserialize, Serialize};
 use tracing::{error, info};
 
+use crate::fonts::FontConfig;
 use crate::navigation::ViewTab;
 
 const DEFAULT_PAGE_SIZE: usize = 50;
@@ -62,8 +63,8 @@ pub struct AppConfig {
     pub album_tile_width: u32,
     #[serde(default = "default_artist_tile_width")]
     pub artist_tile_width: u32,
-    #[serde(flatten)]
-    pub fonts: font::FontConfig,
+    #[serde(default)]
+    pub fonts: FontConfig,
 
     #[serde(default = "default_true")]
     pub gapless: bool,
@@ -86,7 +87,7 @@ fn default_true() -> bool {
 }
 
 fn default_theme_name() -> String {
-    theme::DEFAULT_THEME_NAME.to_string()
+    cadence_theme::DEFAULT_THEME_NAME.to_string()
 }
 
 fn default_layout_name() -> String {
@@ -116,7 +117,7 @@ impl Default for AppConfig {
             page_size: default_page_size(),
             album_tile_width: default_album_tile_width(),
             artist_tile_width: default_artist_tile_width(),
-            fonts: font::FontConfig::default(),
+            fonts: FontConfig::default(),
             gapless: true,
             resampling: audio::ResamplingConfig::default(),
             output_device: None,

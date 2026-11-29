@@ -1,6 +1,6 @@
 use std::{path::PathBuf, sync::Arc};
 
-use component::{ContextMenuAction, TrackMenuContext};
+use crate::app::context_menu::{ContextMenuAction, TrackMenuContext};
 use config::{PlaylistSection, SettingsTab, ViewTab};
 use db::ScanSummary;
 use metadata::AudioTechnicalInfo;

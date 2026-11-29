@@ -1,10 +1,11 @@
-use iced::widget::{column, row, text_input, Space, Widget};
+use cadence_component::{self as component, button, icons, styles, text};
+use cadence_font::Font;
+use cadence_theme::ThemeConfig;
+use iced::widget::{Space, Widget, column, row, text_input};
 use iced::{Alignment, Element, Length};
 
-use ::queue::{queue_window_for_start, queue_window_start, QueueStore, QUEUE_ROW_HEIGHT};
-use component::{self, button, icons, styles, text};
+use crate::queue::{QUEUE_ROW_HEIGHT, QueueStore, queue_window_for_start, queue_window_start};
 use model::format_template;
-use theme::ThemeConfig;
 
 use crate::message::Message;
 
@@ -97,7 +98,7 @@ impl PlaylistsView {
     /// (playback should start).
     pub(super) fn queue_header<'a>(
         theme_cfg: &'a ThemeConfig,
-        font: font::Font,
+        font: Font,
         name: &'a str,
         track_count_str: &'a str,
         active_id: u64,
@@ -143,7 +144,7 @@ impl PlaylistsView {
     pub(super) fn queue_save_form<'a>(
         &'a self,
         theme_cfg: &'a ThemeConfig,
-        font: font::Font,
+        font: Font,
     ) -> Element<'a, Message> {
         if self.saving_queue {
             row![

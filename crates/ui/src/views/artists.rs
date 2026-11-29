@@ -1,14 +1,15 @@
-use iced::widget::{column, container, row, scrollable, Space, Widget};
+use iced::widget::{Space, Widget, column, container, row, scrollable};
 use iced::{Alignment, Element, Length, Padding};
 use model::{
-    format_template, ArtistSortField, ArtistSummary, SortDirection, TrackFilter, ViewMode,
+    ArtistSortField, ArtistSummary, SortDirection, TrackFilter, ViewMode, format_template,
 };
 
 use super::ScrollOffset;
 
 use crate::message::Message;
-use component::{self, icons, styles};
-use theme::ThemeConfig;
+use cadence_component::{self as component, icons, styles};
+use cadence_font::Font;
+use cadence_theme::ThemeConfig;
 
 #[cfg(test)]
 pub const DEFAULT_ARTIST_TILE_WIDTH: u32 = 140;
@@ -19,11 +20,7 @@ const HORIZONTAL_PADDING: f32 = 32.0;
 
 /// Computes how many tiles fit in a viewport of `width` pixels.
 fn columns_for_width(width: f32, tile_width: u32) -> usize {
-    let usable = (width - HORIZONTAL_PADDING).max(tile_width as f32);
-    let tile = tile_width as f32;
-    (((usable + component::CATALOG_ROW_SPACING) / (tile + component::CATALOG_ROW_SPACING)).floor()
-        as usize)
-        .max(1)
+    component::columns_for_width(width, tile_width, HORIZONTAL_PADDING)
 }
 
 #[derive(Clone, Debug, Default)]
@@ -111,7 +108,7 @@ impl ArtistsView {
     }
 
     pub fn sort_artists(artists: &mut [ArtistSummary], field: ArtistSortField, dir: SortDirection) {
-        use super::albums::cmp_case_insensitive_fast;
+        use cadence_component::cmp_case_insensitive_fast;
 
         artists.sort_by(|a, b| {
             let ord = match field {
@@ -415,7 +412,7 @@ impl ArtistsView {
     pub fn view<'a>(
         &'a self,
         theme_cfg: &'a ThemeConfig,
-        font: impl Into<font::Font>,
+        font: impl Into<Font>,
         format_cfg: &'a layout::ArtistsFormatConfig,
     ) -> Element<'a, Message> {
         let font = font.into();
@@ -479,7 +476,7 @@ impl ArtistsView {
     fn view_tiles<'a>(
         &'a self,
         theme_cfg: &'a ThemeConfig,
-        font: font::Font,
+        font: Font,
         format_cfg: &'a layout::ArtistsFormatConfig,
     ) -> Element<'a, Message> {
         let per_row = self.items_per_row();
@@ -595,7 +592,7 @@ impl ArtistsView {
     fn view_list<'a>(
         &'a self,
         theme_cfg: &'a ThemeConfig,
-        font: font::Font,
+        font: Font,
         format_cfg: &'a layout::ArtistsFormatConfig,
     ) -> Element<'a, Message> {
         let total_rows = self.artists.len();
@@ -685,9 +682,9 @@ impl ArtistsView {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use cadence_theme::ThemeConfig;
     use layout::ArtistsFormatConfig;
     use model::ArtistSummary;
-    use theme::ThemeConfig;
 
     #[test]
     fn test_artists_window_resize_rebuilds_columns() {

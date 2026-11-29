@@ -1,10 +1,11 @@
-use iced::widget::{column, container, row, Space, Widget};
+use iced::widget::{Space, Widget, column, container, row};
 use iced::{Alignment, Element, Length};
 
 use crate::message::Message;
-use component::{self, border_hori, button, icons, styles, text};
+use cadence_component::{border_hori, button, icons, styles, text};
+use cadence_font::Font;
+use cadence_theme::ThemeConfig;
 use config::SettingsTab;
-use theme::ThemeConfig;
 
 use super::*;
 
@@ -12,7 +13,7 @@ impl SettingsView {
     pub(super) fn view_sidebar<'a>(
         &'a self,
         theme_cfg: &'a ThemeConfig,
-        font: impl Into<font::Font>,
+        font: impl Into<Font>,
     ) -> Element<'a, Message> {
         let font = font.into();
         let sidebar_title = column![

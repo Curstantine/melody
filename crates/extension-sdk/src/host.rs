@@ -331,8 +331,9 @@ mod imp {
 
 #[cfg(not(target_arch = "wasm32"))]
 pub use imp::{
-    clear_mocks, set_mock_browser_auth_handler, set_mock_http_handler, set_mock_ipc_transport,
-    set_mock_now_unix_ms, take_mock_player_actions, take_mock_setting_updates, MockIpcTransport,
+    MockIpcTransport, clear_mocks, set_mock_browser_auth_handler, set_mock_http_handler,
+    set_mock_ipc_transport, set_mock_now_unix_ms, take_mock_player_actions,
+    take_mock_setting_updates,
 };
 
 /// Emits a structured log message to Melody's host logger.

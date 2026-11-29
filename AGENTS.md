@@ -30,44 +30,40 @@ melody/
 ├── layouts/                     # Declarative KDL layout templates & view formatting rules
 ├── docs/                        # User guides and functional documentation
 └── crates/
-    ├── path/                    # Centralized application paths, directories, atomic writes
+    ├── path/                    # Melody-specific path registry wrapping cadence-path
     ├── model/                   # Domain data types (Track, TrackRow), search filters, string templates
     ├── thumbnail/               # Cover art thumbnail downscaling and disk caching
     ├── metadata/                # FFmpeg audio tags, tech info, embedded cover extraction, and library watcher
     ├── db/                      # Turso SQLite database schema, windowed queries, queue persistence, M3U playlists
     ├── audio/                   # Dedicated audio worker thread, CPAL playback, FFmpeg decoder & resampler, lock-free ring buffer
-    ├── plugin/                  # Extensibility framework, host contracts, lyrics, scrobbling, media controls
+    ├── plugin/                  # Extensibility framework, host contracts, WASM runtime
+    ├── lyrics/                  # Local LRC/embedded lyrics fetching
+    ├── media_controls/          # Native media controls (Windows SMTC / Linux MPRIS)
     ├── updater/                 # Velopack integration, application lifecycle hooks, GitHub update checking, browser launching
-    ├── font/                    # Font configuration, family resolution, and lyrics font settings
     ├── playlist/                # M3U/M3U8 playlist parsing, encoding fallback, and serialization
-    ├── theme/                   # Data-driven TOML theme definitions, palette config, font resolution, theme management
     ├── layout/                  # Declarative KDL layout templates, schema AST, layout management
     ├── queue/                   # Playback queue state machine, in-memory queue store, virtualization math
     ├── config/                  # Persistent user configuration (AppConfig), session state (AppState), navigation enums
-    ├── component/               # Reusable UI widgets, vector SVG icons, dynamic widget styles, chips, layout cards
-    └── ui/                      # Iced GUI entry point, Elm state machine, views, KDL layout rendering runtime
+    └── ui/                      # Iced GUI entry point, Elm state machine, views, KDL layout rendering runtime (via cadence)
 ```
 
 ### Dependency Graph & Responsibilities
 
 | Crate | Path | Responsibilities | Key Dependencies |
 | :--- | :--- | :--- | :--- |
-| **`path`** | [`crates/path`](crates/path/src/lib.rs) | Centralized filesystem directories (`AppPaths`), application storage paths, atomic file writes (`atomic_write`). | `directories` |
+| **`path`** | [`crates/path`](crates/path/src/lib.rs) | Melody-specific application storage paths, bundled resource discovery, and re-exported file/timer helpers. | `cadence-path` |
 | **`model`** | [`crates/model`](crates/model/src/lib.rs) | Core domain types (`Track`, `TrackRow`, `AlbumSummary`, `ArtistSummary`), catalog sort fields (`AlbumSortField`, `ArtistSortField`, `PlaylistSortField`, `ViewMode`), search filter parser (`TrackFilter`), string template engine (`format_template`), metadata string interning (`intern`). | `serde` |
 | **`thumbnail`** | [`crates/thumbnail`](crates/thumbnail/src/lib.rs) | Cover art resizing, blurred background generation, disk thumbnail caching. | `image`, `md-5`, `path`, `metadata` |
 | **`metadata`** | [`crates/metadata`](crates/metadata/src/lib.rs) | FFmpeg audio tag and embedded cover art extraction, technical audio info, supported audio formats, debounced recursive filesystem watcher (`LibraryWatcher`). | `ffmpeg-next`, `model`, `encoding_rs`, `notify`, `crossbeam-channel` |
 | **`db`** | [`crates/db`](crates/db/src/lib.rs) | Turso SQLite schema, migrations, windowed queries, queue persistence, library directory scanning, M3U/M3U8 playlist parsing and library resolution. | `turso`, `tokio`, `model`, `path`, `metadata`, `encoding_rs` |
 | **`audio`** | [`crates/audio`](crates/audio/src/lib.rs) | Lock-free audio worker thread (`run_audio_worker`), CPAL output stream, SPSC ring buffer (`HeapRb<f32>`), FFmpeg packet demuxing/decoding/resampling, atomic status reporting (`AudioStatus`). | `cpal`, `ffmpeg-next`, `ringbuf`, `crossbeam-channel`, `thiserror` |
-| **`plugin`** | [`crates/plugin`](crates/plugin/src/lib.rs) | Plugin contracts (`Plugin`), event dispatch (`on_track_change`, `on_playback_end`, `scrobble`), lyrics fetcher (`LyricsPlugin`), media controls (Windows SMTC / Linux MPRIS). | `serde`, `serde_json`, `tracing`, `thumbnail`, `path`, `mpris-server`, `windows` |
+| **`plugin`** | [`crates/plugin`](crates/plugin/src/lib.rs) | WASM extension runtime, host contracts, event dispatch (`on_track_change`, `on_playback_end`, `scrobble`), lyrics fetching. | `serde`, `serde_json`, `tracing`, `wasmi`, `path` |
 | **`updater`** | [`crates/updater`](crates/updater/src/lib.rs) | Velopack runtime hooks (`init`), GitHub release update checking (`check_for_updates`), browser opening helpers (`open_in_browser`). | `velopack`, `tracing`, `tokio` |
-| **`font`** | [`crates/font`](crates/font/src/lib.rs) | Font configuration (`FontConfig`), family resolution (`font_from_family_name`), and lyrics font size preferences. | `iced`, `serde` |
 | **`playlist`** | [`crates/playlist`](crates/playlist/src/lib.rs) | M3U/M3U8 playlist parsing, relative path resolution, Windows-1252/UTF-8 fallback, and serialization. | `encoding_rs`, `model`, `path`, `thiserror` |
-| **`theme`** | [`crates/theme`](crates/theme/src/lib.rs) | TOML theme deserialization (`ThemeConfig`), hex color parsing, system font discovery (`list_font_families`), runtime theme management (`ThemeManager`). | `iced`, `serde`, `toml`, `tracing`, `walkdir`, `path` |
 | **`layout`** | [`crates/layout`](crates/layout/src/lib.rs) | Declarative KDL layout schema (`LayoutTemplate`), format configs (`LibraryFormatConfig`, `AlbumsFormatConfig`, etc.), layout discovery and manager (`LayoutManager`). | `kdl`, `model`, `path`, `tracing`, `iced` |
 | **`queue`** | [`crates/queue`](crates/queue/src/lib.rs) | In-memory playback queue management (`QueueStore`, `QueueSummary`, `QueueSource`, `Queue`), cursor navigation, queue virtualization math. | `model`, `serde`, `tracing` |
-| **`config`** | [`crates/config`](crates/config/src/lib.rs) | User preferences (`AppConfig`), session/runtime state (`AppState`), scrobbler configuration (`ScrobbleConfig`), navigation enums (`ViewTab`, `SettingsTab`, `PlaylistSection`). | `path`, `model`, `audio`, `plugin`, `theme`, `layout`, `serde`, `toml`, `tracing` |
-| **`component`** | [`crates/component`](crates/component/src/lib.rs) | Reusable UI widgets (`Marquee`, `Spinner`, `CatalogRow`, `CatalogTile`, `TrackRow`), vector SVG icons (`icons`), dynamic widget styles (`styles`), chips, settings cards. | `iced`, `serde`, `theme`, `model` |
-| **`ui`** | [`crates/ui`](crates/ui/src/main.rs) | Iced GUI application entry point, Model-View-Update cycle (`App`), context menu runtime, layout view rendering runtime, and views. | `iced`, `rfd`, `directories`, `db`, `model`, `path`, `thumbnail`, `metadata`, `audio`, `plugin`, `updater`, `theme`, `layout`, `queue`, `config`, `component` |
+| **`config`** | [`crates/config`](crates/config/src/lib.rs) | User preferences (`AppConfig`, `LyricsFontConfig`), session/runtime state (`AppState`), navigation enums (`ViewTab`, `SettingsTab`, `PlaylistSection`). | `path`, `model`, `audio`, `plugin`, `cadence-theme`, `cadence-font`, `layout`, `serde`, `toml`, `tracing` |
+| **`ui`** | [`crates/ui`](crates/ui/src/main.rs) | Iced GUI application entry point, Model-View-Update cycle (`App`), context menu runtime, layout view rendering runtime, and views. | `iced`, `rfd`, `db`, `model`, `path`, `thumbnail`, `metadata`, `audio`, `plugin`, `updater`, `cadence-theme`, `cadence-font`, `cadence-component`, `cadence-window`, `layout`, `queue`, `config` |
 
 ---
 
@@ -156,15 +152,15 @@ cargo test --workspace
 ### 4.4 Vector SVG Icons
 
 - Unicode emojis (e.g. `▶`, `⏮`, `🔊`) fail on platforms lacking emoji font fallbacks and render as question marks.
-- All icons in [`crates/component/src/icons.rs`](crates/component/src/icons.rs) are inline vector SVGs rendered using [`iced::widget::svg`](crates/component/src/icons.rs).
-- The [`icon(svg_str, size, color)`](crates/component/src/icons.rs) function dynamically tints SVGs using the theme's active palette.
+- All icons in `cadence-component` (`cadence_component::icons`) are inline vector SVGs rendered using `iced::widget::svg`.
+- The `cadence_component::icons::icon(svg_str, size, color)` function dynamically tints SVGs using the theme's active palette.
 
 ### 4.5 Data-Driven Theming & Font Configuration
 
 - Themes are external TOML files stored in bundled themes directory (`./themes/`) and user themes directory (`user_themes_dir()` via [`path`](crates/path/src/lib.rs)).
-- [`ThemeConfig`](crates/theme/src/config.rs) deserializes hex color strings (`primary`, `background`, `surface`, `border`, `text`, `text_muted`, etc.).
-- [`ThemeManager`](crates/theme/src/lib.rs) enables hot-swapping themes at runtime without recompiling.
-- Available system fonts are enumerated using [`list_font_families()`](crates/theme/src/fonts.rs) without loading full font files into RAM. User configuration and settings are persisted via [`AppConfig`](crates/config/src/config.rs), while runtime session state (active tab, volume, shuffle, repeat, view modes) is decoupled and persisted via [`AppState`](crates/config/src/state.rs).
+- `cadence_theme::ThemeConfig` deserializes hex color strings (`primary`, `background`, `surface`, `border`, `text`, `text_muted`, etc.).
+- `cadence_theme::ThemeManager` enables hot-swapping themes at runtime without recompiling.
+- Available system fonts are enumerated using `cadence_font::list_font_families()` without loading full font files into RAM. User configuration and settings are persisted via [`AppConfig`](crates/config/src/config.rs), while runtime session state (active tab, volume, shuffle, repeat, view modes) is decoupled and persisted via [`AppState`](crates/config/src/state.rs).
 
 ### 4.6 Playback Queues & Scoped Library Filtering
 
@@ -189,7 +185,7 @@ cargo test --workspace
 
 - [`crates/ui/src/main.rs`](crates/ui/src/main.rs): Application entry point; logging init, window configuration, and default font configuration.
 - [`crates/ui/src/app.rs`](crates/ui/src/app.rs): The central [`App`](crates/ui/src/app.rs) struct, [`update`](crates/ui/src/app.rs) state machine, and [`view`](crates/ui/src/app.rs) layout composition.
-- [`crates/config/src/config.rs`](crates/config/src/config.rs): Persistent configuration state [`AppConfig`](crates/config/src/config.rs) (`theme_name`, `primary_font`, `tab_order`, `page_size`, tile dimensions, `gapless`, `resampling`, `watch_library`, scrobbling credentials).
+- [`crates/config/src/config.rs`](crates/config/src/config.rs): Persistent configuration state [`AppConfig`](crates/config/src/config.rs) (`theme_name`, `fonts`, `tab_order`, `page_size`, tile dimensions, `gapless`, `resampling`, `watch_library`, scrobbling credentials).
 - [`crates/config/src/state.rs`](crates/config/src/state.rs): Persistent runtime application and player state [`AppState`](crates/config/src/state.rs) (`active_tab`, `settings_tab`, `volume`, `is_shuffle`, `is_repeat`, view modes, sort fields).
 - [`crates/ui/src/message.rs`](crates/ui/src/message.rs): [`Message`](crates/ui/src/message.rs) enum representing all UI events and user interactions.
 
@@ -200,10 +196,9 @@ cargo test --workspace
 - [`artists.rs`](crates/ui/src/views/artists.rs): Artist catalog (`ArtistsView`) with track count and duration summaries plus Play / Shuffle All actions.
 - [`playlists.rs`](crates/ui/src/views/playlists.rs): Playlist catalog/detail (M3U) and the Queues section rendered from [`QueueStore`](crates/queue/src/lib.rs) (`PlaylistsView`).
 - [`now_playing.rs`](crates/ui/src/views/now_playing.rs): Now Playing view (`NowPlayingView`) with large cover art, track metadata, and scrollable lyrics.
-- [`settings.rs`](crates/ui/src/views/settings.rs): Dedicated settings tabs (`SettingsView`) for Appearance ("Appearance & interface"), Playback ("Playback preferences"), Library ("Library & storage"), and Scrobbling ("Scrobbling & social audio").
-- [`player_bar.rs`](crates/ui/src/views/player_bar.rs): Persistent bottom player bar (`PlayerBar`) with cover thumbnail, track info, seek slider, playback buttons, shuffle, repeat, favorite toggle, and volume control.
-- [`status_bar.rs`](crates/ui/src/views/status_bar.rs): Bottom status bar (`StatusBar`) displaying track and catalog counts, active filter indicators, and library scanning status.
-- [`titlebar.rs`](crates/ui/src/views/titlebar.rs): Custom window titlebar (`TitlebarView`), window controls, and resize handle overlays.
+- [`settings.rs`](crates/ui/src/views/settings.rs): Dedicated settings tabs (`SettingsView`) for Appearance ("Appearance & interface"), Playback ("Playback preferences"), Library ("Library & storage"), and Extensions.
+- [`status_bar.rs`](crates/ui/src/views/status_bar.rs): Bottom status bar (`StatusBar`) displaying track and catalog counts, active filter indicators, and library scanning status (rendered via `cadence_component::StatusBar`).
+- Player bar, custom titlebar, window controls, and resize handles are provided by `cadence-component` (`PlayerBar`) and `cadence-window` (`Titlebar`, `window_controls_row`, `resize_handles_overlay`).
 
 ---
 
@@ -211,11 +206,10 @@ cargo test --workspace
 
 ### Recipe 1: Adding a New Vector Icon
 
-1. Open [`crates/component/src/icons.rs`](crates/component/src/icons.rs).
-2. Add a `pub const MY_ICON_SVG: &str = r#"<svg xmlns=... viewBox="0 0 24 24"><path ... fill="currentColor"/></svg>"#;`.
-3. Render in any view:
+1. Add the SVG constant in `cadence` (`cadence_component::icons`) or define a local `&'static str` SVG constant in `crates/ui`.
+2. Render in any view:
     ```rust
-    use component::icons;
+    use cadence_component::icons;
     let my_icon = icons::icon(icons::MY_ICON_SVG, 16.0, theme_cfg.primary);
     ```
 

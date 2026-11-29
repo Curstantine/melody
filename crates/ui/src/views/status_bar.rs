@@ -1,12 +1,11 @@
-use iced::widget::{column, container, row, Space, Widget};
-use iced::{Alignment, Element, Length};
+use iced::widget::{Space, Widget, row};
+use iced::{Alignment, Element};
 
 use crate::message::Message;
-use component::{
-    border_vert, icons, scanning_indicator, styles, text, thumbnail_caching_indicator,
-};
+use cadence_component::{StatusBar as CadenceStatusBar, activity_indicator, icons, text};
+use cadence_font::Font;
+use cadence_theme::ThemeConfig;
 use config::ViewTab;
-use theme::ThemeConfig;
 
 #[derive(Debug, Clone, Copy)]
 pub struct StatusBarContext<'a> {
@@ -46,7 +45,7 @@ pub struct StatusBar;
 impl StatusBar {
     pub fn view<'a>(
         theme_cfg: &'a ThemeConfig,
-        font: impl Into<font::Font>,
+        font: impl Into<Font>,
         ctx: StatusBarContext<'a>,
     ) -> Element<'a, Message> {
         let font = font.into();
@@ -175,30 +174,30 @@ impl StatusBar {
         };
 
         // 2. Global Right Section
-        let mut status_row = row![left_items, Space::new().width(Length::Fill),];
-        if ctx.is_scanning {
-            status_row = status_row.push(scanning_indicator(theme_cfg, font, ctx.scan_progress));
+        let right_indicator = if ctx.is_scanning {
+            let label = match ctx.scan_progress {
+                Some((cur, tot)) if tot > 0 => format!("Scanning library... ({cur}/{tot})"),
+                _ => "Scanning library...".to_string(),
+            };
+            Some(activity_indicator(theme_cfg, font, label))
         } else if ctx.is_generating_thumbnails {
-            status_row = status_row.push(thumbnail_caching_indicator(theme_cfg, font));
-        }
-        let status_row = status_row
-            .spacing(8)
-            .height(24)
-            .align_y(Alignment::Center)
-            .padding([0, 10]);
+            Some(activity_indicator(
+                theme_cfg,
+                font,
+                "Caching album artwork...",
+            ))
+        } else {
+            None
+        };
 
-        container(column![border_vert(1.0, theme_cfg.border), status_row])
-            .style(styles::status_bar_container(theme_cfg))
-            .width(Length::Fill)
-            .height(25)
-            .boxed()
+        CadenceStatusBar::view(theme_cfg, left_items, right_indicator)
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use theme::ThemeConfig;
+    use cadence_theme::ThemeConfig;
 
     #[test]
     fn test_status_bar_indicators_render() {

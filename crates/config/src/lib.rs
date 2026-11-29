@@ -1,20 +1,28 @@
 pub mod config;
+pub mod fonts;
 pub mod navigation;
 pub mod state;
 
 pub use config::{AppConfig, DEFAULT_ALBUM_TILE_WIDTH, DEFAULT_ARTIST_TILE_WIDTH};
+pub use fonts::{
+    DEFAULT_LYRICS_FONT_SIZE, FontConfig, LyricsFontSlot, MAX_LYRICS_FONT_SIZE,
+    MIN_LYRICS_FONT_SIZE, UiFontSlot,
+};
 pub use melody_extension_sdk::ExtensionConfigEntry;
 pub use navigation::{PlaylistSection, SettingsTab, ViewTab};
 pub use state::{AppState, WINDOW_MIN_HEIGHT, WINDOW_MIN_WIDTH};
 
 #[cfg(test)]
 mod tests {
+    use std::collections::BTreeMap;
+    use std::path::PathBuf;
+
+    use cadence_definitions::ViewMode;
+
     use super::*;
     use crate::config::sanitize_tab_order;
     use melody_extension_sdk::SettingValue;
-    use model::{AlbumSortField, ArtistSortField, PlaylistSortField, ViewMode};
-    use std::collections::BTreeMap;
-    use std::path::PathBuf;
+    use model::{AlbumSortField, ArtistSortField, PlaylistSortField};
 
     #[test]
     fn test_default_app_config() {
@@ -29,15 +37,15 @@ mod tests {
                 ViewTab::Playlists
             ]
         );
-        assert_eq!(cfg.theme_name, theme::DEFAULT_THEME_NAME);
+        assert_eq!(cfg.theme_name, cadence_theme::DEFAULT_THEME_NAME);
         assert_eq!(cfg.layout_name, layout::DEFAULT_LAYOUT_NAME);
-        assert_eq!(cfg.fonts.ui, None);
+        assert_eq!(cfg.fonts.ui.family, None);
         assert_eq!(cfg.page_size, 50);
         assert_eq!(cfg.album_tile_width, 140);
         assert_eq!(cfg.artist_tile_width, 140);
-        assert_eq!(cfg.fonts.lyrics, None);
-        assert_eq!(cfg.fonts.ui_size, 12);
-        assert_eq!(cfg.fonts.lyrics_size, 15);
+        assert_eq!(cfg.fonts.lyrics.family, None);
+        assert_eq!(cfg.fonts.ui.size, cadence_font::DEFAULT_FONT_SIZE);
+        assert_eq!(cfg.fonts.lyrics.size, DEFAULT_LYRICS_FONT_SIZE);
         assert!(cfg.gapless);
         assert!(cfg.watch_library);
         assert!(cfg.extensions.is_empty());
@@ -80,7 +88,7 @@ mod tests {
             page_size: 100,
             album_tile_width: 190,
             artist_tile_width: 180,
-            fonts: font::FontConfig::new(
+            fonts: FontConfig::new(
                 Some("Inter".to_string()),
                 Some("Noto Serif".to_string()),
                 14,
