@@ -16,6 +16,8 @@ mod linux {
     use tracing::{error, info};
     use url::Url;
 
+    use cadence_definitions::RepeatMode;
+
     use plugin::{PlayerAction, TrackMetadata};
 
     #[derive(Clone)]
@@ -29,19 +31,19 @@ mod linux {
         repeat_mode: Arc<AtomicU8>,
     }
 
-    fn encode_repeat_mode(mode: model::RepeatMode) -> u8 {
+    fn encode_repeat_mode(mode: RepeatMode) -> u8 {
         match mode {
-            model::RepeatMode::Off => 0,
-            model::RepeatMode::All => 1,
-            model::RepeatMode::One => 2,
+            RepeatMode::Off => 0,
+            RepeatMode::All => 1,
+            RepeatMode::One => 2,
         }
     }
 
-    fn decode_repeat_mode(code: u8) -> model::RepeatMode {
+    fn decode_repeat_mode(code: u8) -> RepeatMode {
         match code {
-            1 => model::RepeatMode::All,
-            2 => model::RepeatMode::One,
-            _ => model::RepeatMode::Off,
+            1 => RepeatMode::All,
+            2 => RepeatMode::One,
+            _ => RepeatMode::Off,
         }
     }
 
@@ -199,17 +201,17 @@ mod linux {
 
         async fn loop_status(&self) -> fdo::Result<LoopStatus> {
             match decode_repeat_mode(self.repeat_mode.load(Ordering::Relaxed)) {
-                model::RepeatMode::Off => Ok(LoopStatus::None),
-                model::RepeatMode::All => Ok(LoopStatus::Playlist),
-                model::RepeatMode::One => Ok(LoopStatus::Track),
+                RepeatMode::Off => Ok(LoopStatus::None),
+                RepeatMode::All => Ok(LoopStatus::Playlist),
+                RepeatMode::One => Ok(LoopStatus::Track),
             }
         }
 
         async fn set_loop_status(&self, loop_status: LoopStatus) -> ZbusResult<()> {
             let mode = match loop_status {
-                LoopStatus::None => model::RepeatMode::Off,
-                LoopStatus::Playlist => model::RepeatMode::All,
-                LoopStatus::Track => model::RepeatMode::One,
+                LoopStatus::None => RepeatMode::Off,
+                LoopStatus::Playlist => RepeatMode::All,
+                LoopStatus::Track => RepeatMode::One,
             };
             self.repeat_mode
                 .store(encode_repeat_mode(mode), Ordering::Relaxed);
@@ -237,7 +239,7 @@ mod linux {
 
         async fn metadata(&self) -> fdo::Result<Metadata> {
             let track_guard = self.current_track.read().ok();
-            if let Some(Some(ref track)) = track_guard.as_deref() {
+            if let Some(Some(track)) = track_guard.as_deref() {
                 let mut builder = Metadata::builder()
                     .title(&track.title)
                     .artist(vec![track.artist.clone()])
@@ -270,10 +272,10 @@ mod linux {
                         thumbnail::Resolution::High
                     )
                 ));
-                if thumb_path.exists() {
-                    if let Ok(art_url) = Url::from_file_path(&thumb_path) {
-                        builder = builder.art_url(art_url.as_str());
-                    }
+                if thumb_path.exists()
+                    && let Ok(art_url) = Url::from_file_path(&thumb_path)
+                {
+                    builder = builder.art_url(art_url.as_str());
                 }
 
                 Ok(builder.build())
@@ -394,10 +396,10 @@ mod linux {
         }
 
         fn send_msg(&self, msg: MprisServerMsg) {
-            if let Ok(guard) = self.server_tx.lock() {
-                if let Some(ref tx) = *guard {
-                    let _ = tx.send(msg);
-                }
+            if let Ok(guard) = self.server_tx.lock()
+                && let Some(ref tx) = *guard
+            {
+                let _ = tx.send(msg);
             }
         }
 
@@ -439,10 +441,10 @@ mod linux {
                     thumbnail::Resolution::High
                 )
             ));
-            if thumb_path.exists() {
-                if let Ok(art_url) = Url::from_file_path(&thumb_path) {
-                    builder = builder.art_url(art_url.as_str());
-                }
+            if thumb_path.exists()
+                && let Ok(art_url) = Url::from_file_path(&thumb_path)
+            {
+                builder = builder.art_url(art_url.as_str());
             }
 
             self.send_msg(MprisServerMsg::PropertiesChanged(vec![
@@ -496,14 +498,14 @@ mod linux {
             )]));
         }
 
-        pub fn on_repeat_change(&self, mode: model::RepeatMode) {
+        pub fn on_repeat_change(&self, mode: RepeatMode) {
             self.inner
                 .repeat_mode
                 .store(encode_repeat_mode(mode), Ordering::Relaxed);
             let loop_status = match mode {
-                model::RepeatMode::Off => LoopStatus::None,
-                model::RepeatMode::All => LoopStatus::Playlist,
-                model::RepeatMode::One => LoopStatus::Track,
+                RepeatMode::Off => LoopStatus::None,
+                RepeatMode::All => LoopStatus::Playlist,
+                RepeatMode::One => LoopStatus::Track,
             };
             self.send_msg(MprisServerMsg::PropertiesChanged(vec![
                 Property::LoopStatus(loop_status),
@@ -524,6 +526,8 @@ pub use linux::MprisControls;
 
 #[cfg(all(test, target_os = "linux"))]
 mod tests {
+    use cadence_definitions::RepeatMode;
+
     use super::*;
     use plugin::TrackMetadata;
 
@@ -545,7 +549,7 @@ mod tests {
         mpris.on_position_change(5000);
         mpris.on_seeked(6000);
         mpris.on_volume_change(0.8);
-        mpris.on_repeat_change(model::RepeatMode::All);
+        mpris.on_repeat_change(RepeatMode::All);
         mpris.on_shuffle_change(true);
         mpris.on_playback_end();
     }

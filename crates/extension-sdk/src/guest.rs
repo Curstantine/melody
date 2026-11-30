@@ -141,12 +141,12 @@ macro_rules! register_extension {
 
             static INSTANCE: Mutex<Option<$ext_ty>> = Mutex::new(None);
 
-            #[no_mangle]
+            #[unsafe(no_mangle)]
             pub extern "C" fn melody_abi_version() -> u32 {
                 $crate::ABI_VERSION
             }
 
-            #[no_mangle]
+            #[unsafe(no_mangle)]
             pub extern "C" fn melody_alloc(len: u32) -> u32 {
                 if len == 0 {
                     return 0;
@@ -158,7 +158,7 @@ macro_rules! register_extension {
                 ptr as u32
             }
 
-            #[no_mangle]
+            #[unsafe(no_mangle)]
             pub extern "C" fn melody_dealloc(ptr: u32, len: u32) {
                 if ptr == 0 || len == 0 {
                     return;
@@ -168,7 +168,7 @@ macro_rules! register_extension {
                 }
             }
 
-            #[no_mangle]
+            #[unsafe(no_mangle)]
             pub extern "C" fn melody_call(ptr: u32, len: u32) -> u64 {
                 let response = if ptr == 0 || len == 0 {
                     $crate::ExtensionResponse::Err {

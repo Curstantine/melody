@@ -10,7 +10,7 @@ mod imp {
 
     mod ffi_core {
         #[link(wasm_import_module = "melody")]
-        extern "C" {
+        unsafe extern "C" {
             pub(super) fn host_log(level: u32, ptr: u32, len: u32);
             pub(super) fn host_now_unix_ms() -> u64;
             pub(super) fn host_take_response(dst_ptr: u32, dst_len: u32) -> i32;
@@ -19,7 +19,7 @@ mod imp {
 
     mod ffi_network {
         #[link(wasm_import_module = "melody")]
-        extern "C" {
+        unsafe extern "C" {
             pub(super) fn host_http_request(req_ptr: u32, req_len: u32) -> u32;
             pub(super) fn host_browser_auth(req_ptr: u32, req_len: u32) -> u32;
         }
@@ -27,21 +27,21 @@ mod imp {
 
     mod ffi_settings {
         #[link(wasm_import_module = "melody")]
-        extern "C" {
+        unsafe extern "C" {
             pub(super) fn host_set_setting(ptr: u32, len: u32) -> i32;
         }
     }
 
     mod ffi_player_control {
         #[link(wasm_import_module = "melody")]
-        extern "C" {
+        unsafe extern "C" {
             pub(super) fn host_dispatch_player_action(ptr: u32, len: u32) -> i32;
         }
     }
 
     mod ffi_local_ipc {
         #[link(wasm_import_module = "melody")]
-        extern "C" {
+        unsafe extern "C" {
             pub(super) fn host_pid() -> u32;
             pub(super) fn host_ipc_connect(names_ptr: u32, names_len: u32) -> u32;
             pub(super) fn host_ipc_write(handle: u32, data_ptr: u32, data_len: u32) -> u32;

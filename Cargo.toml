@@ -40,7 +40,6 @@ audio = { path = "crates/audio", default-features = false }
 plugin = { path = "crates/plugin" }
 updater = { path = "crates/updater" }
 layout = { path = "crates/layout" }
-queue = { path = "crates/queue" }
 config = { path = "crates/config" }
 lyrics = { path = "crates/lyrics" }
 media_controls = { path = "crates/media_controls" }
@@ -56,7 +55,6 @@ cadence-window = { git = "https://github.com/Curstantine/cadence.git", branch = 
 async-io = "2.6"
 cpal = "0.18"
 crossbeam-channel = "0.5"
-directories = "6.0"
 encoding_rs = "0.8"
 ffmpeg-next = { version = "9.0.0", default-features = false, features = ["codec", "format", "software-resampling"] }
 iced = { git = "https://github.com/iced-rs/iced.git", rev = "98bd48fe011efc0ec5819fee0fa7673a7169ff11", default-features = false }
