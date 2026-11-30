@@ -1,24 +1,26 @@
-use std::{collections::HashMap, time::Instant};
-
-use component::cmp_case_insensitive_fast;
-use iced::widget::{Space, Widget, column, container, image, row};
-use iced::{Alignment, Element, Length};
-
-use ::queue::QueueStore;
-use cadence_component::{self as component, icons};
-use cadence_definitions::{SortDirection, ViewMode};
-use cadence_font::Font;
-use cadence_theme::ThemeConfig;
-use config::PlaylistSection;
-use model::{FieldLookup, PlaylistSortField, PlaylistSummary, TrackRow, format_template};
-use playlist::{PlaylistEntry, PlaylistItem};
-
-use super::ScrollOffset;
-use crate::message::Message;
-
 mod catalog;
 mod detail;
 mod queue;
+
+use std::{collections::HashMap, time::Instant};
+
+use iced::widget::{Space, Widget, column, container, image, row};
+use iced::{Alignment, Element, Length};
+
+use cadence_component::{self as component, cmp_case_insensitive_fast, icons};
+use cadence_definitions::{SortDirection, ViewMode};
+use cadence_font::Font;
+use cadence_theme::ThemeConfig;
+
+use config::PlaylistSection;
+use model::{FieldLookup, PlaylistSortField, PlaylistSummary, TrackRow, format_template};
+use playback_queue::QueueStore;
+use playlist::{PlaylistEntry, PlaylistItem};
+
+use crate::message::Message;
+
+use super::ScrollOffset;
+
 /// Square playlist tile size in the Playlists catalog grid.
 pub const PLAYLIST_TILE_SIZE: f32 = 150.0;
 

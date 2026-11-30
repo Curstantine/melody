@@ -1,10 +1,11 @@
 use std::collections::{BTreeMap, HashSet};
 use std::path::{Component, Path, PathBuf};
 
+use serde::{Deserialize, Serialize};
+
 use melody_extension_sdk::{
     ABI_VERSION, ExtensionPermission, SettingKind, SettingOption, SettingValue, SettingsMap,
 };
-use serde::{Deserialize, Serialize};
 
 fn default_entry() -> String {
     "extension.wasm".to_string()

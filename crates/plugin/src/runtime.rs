@@ -7,14 +7,15 @@ use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use crossbeam_channel::Sender;
+use tracing::{debug, error, info, trace, warn};
+use wasmi::{
+    Caller, Config, Engine, Extern, Linker, Module, Store, StoreLimits, StoreLimitsBuilder,
+};
+
 use melody_extension_sdk::{
     ABI_VERSION, BrowserAuthRequest, BrowserAuthResponse, ExtensionPermission,
     ExtensionPlayerAction, ExtensionRequest, ExtensionResponse, HttpMethod, HttpRequest,
     HttpResponse, LogLevel, LyricsRequest, SettingOption, SettingUpdate, SettingValue, SettingsMap,
-};
-use tracing::{debug, error, info, trace, warn};
-use wasmi::{
-    Caller, Config, Engine, Extern, Linker, Module, Store, StoreLimits, StoreLimitsBuilder,
 };
 
 use crate::manifest::ExtensionManifest;

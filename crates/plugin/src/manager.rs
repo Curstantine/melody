@@ -3,12 +3,13 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, RwLock};
 
 use crossbeam_channel::Sender;
+use tracing::{error, info, warn};
+use wasmi::Engine;
+
 use melody_extension_sdk::{
     ExtensionConfigEntry, ExtensionPermission, ExtensionRequest, LyricsRequest, RepeatMode,
     SettingOption, SettingValue, TrackInfo,
 };
-use tracing::{error, info, warn};
-use wasmi::Engine;
 
 use crate::installer::{
     DiscoveredExtension, discover_extensions, install_extension_from_path,

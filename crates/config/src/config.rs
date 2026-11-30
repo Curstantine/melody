@@ -1,8 +1,9 @@
 use std::{collections::BTreeMap, fs, path::Path};
 
-use melody_extension_sdk::ExtensionConfigEntry;
 use serde::{Deserialize, Serialize};
 use tracing::{error, info};
+
+use melody_extension_sdk::ExtensionConfigEntry;
 
 use crate::fonts::FontConfig;
 use crate::navigation::ViewTab;

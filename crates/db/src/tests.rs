@@ -1,5 +1,6 @@
-use cadence_definitions::SortDirection;
 use std::path::PathBuf;
+
+use cadence_definitions::SortDirection;
 
 use metadata::{SUPPORTED_AUDIO_EXTENSIONS, is_supported_audio_path};
 use model::{NewTrack, QueueRecord, SortField, TrackFilter};

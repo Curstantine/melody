@@ -1,6 +1,7 @@
-use melody_extension_sdk::{Extension, SettingsMap, TrackInfo, host, register_extension};
 use serde::Serialize;
 use serde_json::{Value, json};
+
+use melody_extension_sdk::{Extension, SettingsMap, TrackInfo, host, register_extension};
 
 pub const BUNDLED_DISCORD_CLIENT_ID: Option<&str> = option_env!("MELODY_DISCORD_CLIENT_ID");
 

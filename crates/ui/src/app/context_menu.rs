@@ -1,18 +1,20 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use cadence_definitions::SortDirection;
 use iced::widget::{Space, Widget, column, row};
 use iced::{Alignment, Color, Element, Length, Point, Task};
-use model::{AlbumSummary, ArtistSummary, PlaylistSummary, SortField, TrackFilter, TrackRow};
 
-use crate::message::{Message, PlaylistOpenIntent};
-use ::queue::DEFAULT_QUEUE_NAME;
 use cadence_component::{
     MenuEntry, button, icons, modal, render_context_menu, styles, truncate_label,
 };
+use cadence_definitions::SortDirection;
 use cadence_theme::ThemeConfig;
+
 use config::{PlaylistSection, ViewTab};
+use model::{AlbumSummary, ArtistSummary, PlaylistSummary, SortField, TrackFilter, TrackRow};
+use playback_queue::DEFAULT_QUEUE_NAME;
+
+use crate::message::{Message, PlaylistOpenIntent};
 
 use super::*;
 

@@ -1,11 +1,12 @@
-use cadence_definitions::RepeatMode;
 use iced::widget::{Widget, column, pick_list, row, slider, toggler};
 use iced::{Alignment, Element, Length};
 
-use crate::message::Message;
 use cadence_component::{self as component, button, icons, styles};
+use cadence_definitions::RepeatMode;
 use cadence_font::Font;
 use cadence_theme::ThemeConfig;
+
+use crate::message::Message;
 
 use super::*;
 

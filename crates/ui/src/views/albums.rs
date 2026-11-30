@@ -4,17 +4,19 @@ use std::{
     time::{Duration, Instant},
 };
 
-use super::ScrollOffset;
-
-use cadence_definitions::{SortDirection, ViewMode};
 use iced::widget::{Space, Widget, column, container, image, row, scrollable};
 use iced::{Alignment, Element, Length};
+
+use cadence_component::{self as component, cmp_case_insensitive_fast, icons, styles};
+use cadence_definitions::{SortDirection, ViewMode};
+use cadence_font::Font;
+use cadence_theme::ThemeConfig;
+
 use model::{AlbumSortField, AlbumSummary, TrackFilter, format_duration, format_template};
 
 use crate::message::Message;
-use cadence_component::{self as component, cmp_case_insensitive_fast, icons, styles};
-use cadence_font::Font;
-use cadence_theme::ThemeConfig;
+
+use super::ScrollOffset;
 
 #[cfg(test)]
 pub const DEFAULT_ALBUM_TILE_WIDTH: u32 = 140;

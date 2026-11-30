@@ -1,7 +1,8 @@
+use serde_json::json;
+
 use melody_extension_sdk::{
     Extension, HttpMethod, HttpRequest, SettingsMap, TrackInfo, host, register_extension,
 };
-use serde_json::json;
 
 pub const DEFAULT_LISTENBRAINZ_API_URL: &str = "https://api.listenbrainz.org/1/submit-listens";
 

@@ -1,13 +1,15 @@
-use cadence_component::{self as component, button, icons, styles, text};
-use cadence_font::Font;
-use cadence_theme::ThemeConfig;
 use iced::widget::{Space, Widget, column, container, mouse_area, row, scrollable, text_input};
 use iced::{Alignment, Element, Length};
 
+use cadence_component::{self as component, button, icons, styles, text};
+use cadence_font::Font;
+use cadence_theme::ThemeConfig;
+
+use model::{FieldLookup, format_template};
+use playback_queue::{QUEUE_ROW_HEIGHT, QueueStore, queue_window_for_start, queue_window_start};
+
 use crate::app::context_menu::TrackMenuContext;
 use crate::message::Message;
-use ::queue::{QUEUE_ROW_HEIGHT, QueueStore, queue_window_for_start, queue_window_start};
-use model::{FieldLookup, format_template};
 
 use super::*;
 

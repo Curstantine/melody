@@ -1,13 +1,15 @@
-use cadence_definitions::RepeatMode;
 use iced::widget::{Space, Widget, column, container, image, responsive, row, scrollable, stack};
 use iced::{Alignment, ContentFit, Element, Length};
+
+use cadence_component::{self as component, button, icons, styles, text};
+use cadence_definitions::RepeatMode;
+use cadence_theme::ThemeConfig;
+
+use config::FontConfig;
 use metadata::AudioTechnicalInfo;
 use model::{ParsedLyrics, Track, TrackRow};
 
 use crate::message::Message;
-use cadence_component::{self as component, button, icons, styles, text};
-use cadence_theme::ThemeConfig;
-use config::FontConfig;
 
 use super::{ScrollOffset, collapsible_size};
 

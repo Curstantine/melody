@@ -1,18 +1,3 @@
-use std::collections::{BTreeMap, HashMap, HashSet};
-use std::path::PathBuf;
-
-use iced::widget::{Widget, row, scrollable};
-use iced::{Element, Length};
-
-use crate::message::Message;
-use cadence_component::styles;
-use cadence_definitions::{RepeatMode, SortDirection, ViewMode};
-use cadence_font::Font;
-use cadence_theme::ThemeConfig;
-use config::SettingsTab;
-use model::SortField;
-use plugin::{ExtensionConfigEntry, ExtensionSnapshot};
-
 mod appearance;
 mod debug;
 mod extensions;
@@ -22,6 +7,23 @@ mod sidebar;
 mod updates;
 
 pub use cadence_component::settings::tokens::*;
+
+use std::collections::{BTreeMap, HashMap, HashSet};
+use std::path::PathBuf;
+
+use iced::widget::{Widget, row, scrollable};
+use iced::{Element, Length};
+
+use cadence_component::styles;
+use cadence_definitions::{RepeatMode, SortDirection, ViewMode};
+use cadence_font::Font;
+use cadence_theme::ThemeConfig;
+
+use config::SettingsTab;
+use model::SortField;
+use plugin::{ExtensionConfigEntry, ExtensionSnapshot};
+
+use crate::message::Message;
 
 pub struct SettingsContext<'a> {
     pub theme_names: &'a [String],

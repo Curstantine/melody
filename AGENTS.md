@@ -324,7 +324,27 @@ cargo test --workspace
 
 ---
 
-## 8. Verification Checklist for Agents
+## 8. Code Style
+
+Follow the following conventions for module and import organization:
+
+1. **Top-of-file order**:
+   1. Crate-level attributes (`#![...]`) and module doc comments (`//! ...`).
+   2. Module declarations (`pub mod`, `pub(crate) mod`, `mod`).
+   3. Re-exports (`pub use`).
+   4. `use` imports.
+2. **Import (`use`) grouping** — separate each non-empty group with a single blank line:
+   1. `std` (`std::`, `core::`, `alloc::`)
+   2. External crates
+   3. `cadence_*` crates
+   4. Same-repo workspace crates (`audio`, `config`, `db`, `layout`, `lyrics`, `media_controls`, `melody_extension_sdk`, `metadata`, `model`, `path`, `playback_queue`, `playlist`, `plugin`, `queue`, `thumbnail`, `updater`)
+   5. `crate::`
+   6. `super::` / `self::`
+3. **Avoid leading `::` in `use` paths**: If a workspace crate name is shadowed by a local `mod` (e.g., `queue` in `crates/ui`), alias the dependency in `Cargo.toml` (e.g., `playback_queue = { package = "queue", path = "../queue" }`) instead of writing `use ::queue::...`.
+
+---
+
+## 9. Verification Checklist for Agents
 
 Before completing any task, run the pre-commit checks and ensure they all pass:
 

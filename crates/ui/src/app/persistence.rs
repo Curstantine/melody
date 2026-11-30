@@ -1,10 +1,11 @@
 use std::time::Duration;
 
 use iced::Task;
+
+use config::{AppConfig, AppState};
 use model::TrackRow;
 
 use crate::message::Message;
-use config::{AppConfig, AppState};
 
 use super::*;
 

@@ -1,5 +1,6 @@
-use model::{QueueRecord, TrackRow};
 use turso::params;
+
+use model::{QueueRecord, TrackRow};
 
 use crate::helpers::{map_track_row_summary, now_secs, sanitize_db_opt, sanitize_db_text};
 use crate::{DbError, LibraryDatabase, QUEUE_TRACKS_INSERT_CHUNK_ROWS};

@@ -5,8 +5,10 @@ mod windows_media;
 
 use std::sync::Arc;
 
-use cadence_definitions::RepeatMode;
 use crossbeam_channel::Sender;
+
+use cadence_definitions::RepeatMode;
+
 use plugin::{PlayerAction, TrackMetadata};
 
 /// Cross-platform OS media transport controls (MPRIS on Linux, SMTC on Windows).

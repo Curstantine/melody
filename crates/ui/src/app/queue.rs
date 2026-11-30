@@ -1,16 +1,18 @@
 use std::path::PathBuf;
 
-use cadence_definitions::SortDirection;
 use iced::Task;
 use iced::widget::operation::Animation;
 use iced::widget::operation::scrollable::{RelativeOffset, snap_to};
-use model::{SortField, TrackFilter, TrackRow};
-use playlist::{PlaylistEntry, write_m3u};
 use tracing::warn;
 
-use crate::message::Message;
-use ::queue::{DEFAULT_QUEUE_NAME, QueueSource, queue_window_for_start};
+use cadence_definitions::SortDirection;
+
 use config::PlaylistSection;
+use model::{SortField, TrackFilter, TrackRow};
+use playback_queue::{DEFAULT_QUEUE_NAME, QueueSource, queue_window_for_start};
+use playlist::{PlaylistEntry, write_m3u};
+
+use crate::message::Message;
 
 use super::*;
 
@@ -212,7 +214,7 @@ impl App {
                             .await
                             .unwrap_or_default();
                         if shuffle {
-                            ::queue::shuffle_tracks(&mut tracks);
+                            playback_queue::shuffle_tracks(&mut tracks);
                         }
                         let track_id = tracks.first().map(|t| t.id).unwrap_or(0);
                         Message::LibraryQueueBuilt {
@@ -401,7 +403,7 @@ impl App {
             if len <= 1 {
                 current
             } else {
-                ::queue::shuffle_pick_index(current, position_seed, len)
+                playback_queue::shuffle_pick_index(current, position_seed, len)
             }
         } else if forward {
             match queue.next_index() {

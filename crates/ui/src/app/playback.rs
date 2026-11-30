@@ -3,12 +3,13 @@ use std::{path::PathBuf, time::Duration};
 use iced::Task;
 use iced::widget::operation::Animation;
 use iced::widget::operation::scrollable::{AbsoluteOffset, scroll_to};
-use model::TrackRow;
-use plugin::{PlayerAction, TrackMetadata};
 use tracing::info;
 
-use crate::message::Message;
 use config::ViewTab;
+use model::TrackRow;
+use plugin::{PlayerAction, TrackMetadata};
+
+use crate::message::Message;
 
 use super::*;
 
@@ -696,7 +697,7 @@ impl App {
                 if len <= 1 {
                     return queue.tracks.get(current);
                 }
-                let pick = ::queue::shuffle_pick_index(current, self.position_ms, len);
+                let pick = playback_queue::shuffle_pick_index(current, self.position_ms, len);
                 return queue.tracks.get(pick);
             }
             if let Some(idx) = queue.next_index() {

@@ -1,11 +1,13 @@
 use iced::widget::{Space, Widget, row};
 use iced::{Alignment, Element};
 
-use crate::message::Message;
 use cadence_component::{StatusBar as CadenceStatusBar, activity_indicator, icons, text};
 use cadence_font::Font;
 use cadence_theme::ThemeConfig;
+
 use config::ViewTab;
+
+use crate::message::Message;
 
 #[derive(Debug, Clone, Copy)]
 pub struct StatusBarContext<'a> {

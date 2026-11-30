@@ -1,11 +1,3 @@
-use std::{
-    fs::File,
-    io::{Read, Seek, SeekFrom},
-    path::Path,
-};
-
-use model::NewTrack;
-
 #[cfg(all(feature = "ffmpeg", feature = "symphonia"))]
 compile_error!("Features `ffmpeg` and `symphonia` are mutually exclusive in `metadata`.");
 
@@ -18,6 +10,14 @@ pub mod watcher;
 
 pub use error::MetadataError;
 pub use watcher::{LibraryWatcher, WatcherError};
+
+use std::{
+    fs::File,
+    io::{Read, Seek, SeekFrom},
+    path::Path,
+};
+
+use model::NewTrack;
 
 /// Supported audio file extensions for library indexing.
 pub const SUPPORTED_AUDIO_EXTENSIONS: &[&str] = &[

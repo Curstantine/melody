@@ -3,13 +3,14 @@ use std::path::PathBuf;
 use iced::Task;
 use iced::widget::operation::Animation;
 use iced::widget::operation::scrollable::{AbsoluteOffset, RelativeOffset, scroll_to, snap_to};
-use model::{PlaylistSummary, TrackRow};
-use playlist::{parse_m3u, write_m3u};
 use tracing::warn;
 
-use crate::message::{Message, PlaylistOpenIntent};
-use ::queue::{DEFAULT_QUEUE_NAME, QueueSource};
 use config::PlaylistSection;
+use model::{PlaylistSummary, TrackRow};
+use playback_queue::{DEFAULT_QUEUE_NAME, QueueSource};
+use playlist::{parse_m3u, write_m3u};
+
+use crate::message::{Message, PlaylistOpenIntent};
 
 use super::queue::snap_queue_scroll_top;
 use super::*;

@@ -1,8 +1,9 @@
 use std::collections::HashMap;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use cadence_definitions::SortDirection;
 use turso::params;
+
+use cadence_definitions::SortDirection;
 
 use model::{NewTrack, SortField, Track, TrackFilter, TrackRow, intern};
 

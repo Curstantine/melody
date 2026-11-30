@@ -30,7 +30,7 @@ updater.workspace = true
 cadence-theme.workspace = true
 cadence-font.workspace = true
 layout.workspace = true
-queue.workspace = true
+playback_queue = { package = "queue", path = "../queue" }
 config.workspace = true
 cadence-component.workspace = true
 cadence-definitions.workspace = true

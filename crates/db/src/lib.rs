@@ -1,8 +1,3 @@
-use std::sync::Arc;
-
-use thiserror::Error;
-use turso::{Connection, Database, Error as TursoError};
-
 mod catalog;
 mod folders;
 mod helpers;
@@ -10,10 +5,14 @@ mod playlists;
 mod queues;
 mod scanner;
 mod schema;
-mod tracks;
-
 #[cfg(test)]
 mod tests;
+mod tracks;
+
+use std::sync::Arc;
+
+use thiserror::Error;
+use turso::{Connection, Database, Error as TursoError};
 
 /// Maximum bound variables per `WHERE ... IN (...)` lookup. Chunked lookups
 /// stay clear of SQLite's variable limit for very large id/path sets.

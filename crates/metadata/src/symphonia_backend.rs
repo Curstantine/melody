@@ -1,6 +1,5 @@
 use std::{fs::File, path::Path};
 
-use model::NewTrack;
 use symphonia::core::{
     codecs::{
         CODEC_TYPE_AAC, CODEC_TYPE_ALAC, CODEC_TYPE_FLAC, CODEC_TYPE_MP3, CODEC_TYPE_NULL,
@@ -13,6 +12,8 @@ use symphonia::core::{
     meta::{MetadataOptions, MetadataRevision, StandardTagKey, StandardVisualKey, Tag},
     probe::{Hint, ProbeResult},
 };
+
+use model::NewTrack;
 
 use crate::{
     AudioTechnicalInfo, MetadataError, ParsedTags, channel_layout_label, format_name_for_path,

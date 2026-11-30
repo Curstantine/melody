@@ -1,11 +1,13 @@
 use iced::widget::{Space, Widget, column, container, row};
 use iced::{Alignment, Element, Length};
 
-use crate::message::Message;
 use cadence_component::{border_hori, button, icons, styles, text};
 use cadence_font::Font;
 use cadence_theme::ThemeConfig;
+
 use config::SettingsTab;
+
+use crate::message::Message;
 
 use super::*;
 

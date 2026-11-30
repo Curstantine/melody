@@ -1,6 +1,7 @@
 use std::fmt::Write;
 
 use md5::{Digest, Md5};
+
 use melody_extension_sdk::{
     BrowserAuthRequest, Extension, HttpMethod, HttpRequest, SettingValue, SettingsMap, TrackInfo,
     host, register_extension,

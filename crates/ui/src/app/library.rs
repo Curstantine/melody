@@ -3,15 +3,17 @@ use std::{
     time::Duration,
 };
 
-use cadence_definitions::SortDirection;
 use iced::Task;
 use iced::widget::operation::Animation;
 use iced::widget::operation::scrollable::{AbsoluteOffset, RelativeOffset, scroll_to, snap_to};
-use model::{SortField, TrackFilter};
 use tracing::{info, warn};
 
-use crate::message::Message;
+use cadence_definitions::SortDirection;
+
 use config::ViewTab;
+use model::{SortField, TrackFilter};
+
+use crate::message::Message;
 
 use super::*;
 

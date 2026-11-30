@@ -1,15 +1,16 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-use app::App;
-use config::{AppConfig, AppState};
-use iced::Size;
-use tracing::info;
-
 mod app;
 mod layout_view;
 mod message;
 mod tray;
 mod views;
+
+use app::App;
+use iced::Size;
+use tracing::info;
+
+use config::{AppConfig, AppState};
 
 #[cfg(feature = "tracy")]
 #[global_allocator]
@@ -18,38 +19,33 @@ static GLOBAL: tracy_client::ProfiledAllocator<std::alloc::System> =
 
 fn main() -> iced::Result {
     updater::init();
-
     path::init_app_start_time();
 
-    // Initialize logging / tracing
-    #[cfg(feature = "tracy")]
-    {
-        use tracing_subscriber::layer::SubscriberExt;
-        use tracing_subscriber::util::SubscriberInitExt;
+    cfg_select! {
+        feature = "tracy" => {
+            use tracing_subscriber::layer::SubscriberExt;
+            use tracing_subscriber::util::SubscriberInitExt;
 
-        let _ = tracing_subscriber::registry()
-            .with(
-                tracing_subscriber::EnvFilter::try_from_default_env()
-                    .unwrap_or_else(|_| tracing_subscriber::EnvFilter::new("info")),
-            )
-            .with(tracing_subscriber::fmt::layer())
-            .with(tracing_tracy::TracyLayer::default())
-            .try_init();
+            let _ = tracing_subscriber::registry()
+                .with(
+                    tracing_subscriber::EnvFilter::try_from_default_env()
+                        .unwrap_or_else(|_| tracing_subscriber::EnvFilter::new("info")),
+                )
+                .with(tracing_subscriber::fmt::layer())
+                .with(tracing_tracy::TracyLayer::default())
+                .try_init();
 
-        info!(
-            "Tracy profiler integration initialized (with ProfiledAllocator for memory tracking)"
-        );
-    }
-
-    #[cfg(not(feature = "tracy"))]
-    {
-        let _ = tracing_subscriber::fmt()
-            .with_env_filter(
-                tracing_subscriber::EnvFilter::try_from_default_env()
-                    .unwrap_or_else(|_| tracing_subscriber::EnvFilter::new("info")),
-            )
-            .try_init();
-    }
+            info!(
+                "Tracy profiler integration initialized (with ProfiledAllocator for memory tracking)"
+            );
+        }
+        _ => {
+            use tracing_subscriber::EnvFilter;
+            let _ = tracing_subscriber::fmt()
+                .with_env_filter(EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info")))
+                .try_init();
+        }
+    };
 
     let state = AppState::load();
     let config = AppConfig::load();

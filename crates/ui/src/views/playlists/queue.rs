@@ -1,11 +1,12 @@
-use cadence_component::{self as component, button, icons, styles, text};
-use cadence_font::Font;
-use cadence_theme::ThemeConfig;
 use iced::widget::{Space, Widget, column, row, text_input};
 use iced::{Alignment, Element, Length};
 
-use ::queue::{QUEUE_ROW_HEIGHT, QueueStore, queue_window_for_start, queue_window_start};
+use cadence_component::{self as component, button, icons, styles, text};
+use cadence_font::Font;
+use cadence_theme::ThemeConfig;
+
 use model::format_template;
+use playback_queue::{QUEUE_ROW_HEIGHT, QueueStore, queue_window_for_start, queue_window_start};
 
 use crate::message::Message;
 

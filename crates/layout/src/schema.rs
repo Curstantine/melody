@@ -1,5 +1,6 @@
-use model::SortField;
 use thiserror::Error;
+
+use model::SortField;
 
 /// Configuration for a single column in the library table view.
 #[derive(Debug, Clone, PartialEq)]

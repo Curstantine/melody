@@ -1,11 +1,13 @@
-use cadence_component::{self as component, button, icons, styles, text};
-use cadence_font::{Font, MAX_FONT_SIZE, MIN_FONT_SIZE};
-use cadence_theme::ThemeConfig;
 use iced::widget::{Space, Widget, column, container, pick_list, row, slider, toggler};
 use iced::{Alignment, Border, Element, Length};
 
-use crate::message::Message;
+use cadence_component::{self as component, button, icons, styles, text};
+use cadence_font::{Font, MAX_FONT_SIZE, MIN_FONT_SIZE};
+use cadence_theme::ThemeConfig;
+
 use config::{MAX_LYRICS_FONT_SIZE, MIN_LYRICS_FONT_SIZE};
+
+use crate::message::Message;
 
 use super::*;
 

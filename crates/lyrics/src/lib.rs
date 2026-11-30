@@ -1,4 +1,5 @@
 use std::path::{Path, PathBuf};
+
 use tracing::debug;
 
 /// Finds a sidecar file in `track_path.parent()` matching `track_path.file_stem()` and `ext`

@@ -6,10 +6,10 @@ use tracing::warn;
 use turso::params;
 
 use model::PlaylistSummary;
+use playlist::{PlaylistItem, PlaylistResolution, parse_m3u};
 
 use crate::helpers::sanitize_db_text;
 use crate::{DbError, LibraryDatabase, SQL_IN_CLAUSE_CHUNK_SIZE};
-use playlist::{PlaylistItem, PlaylistResolution, parse_m3u};
 
 impl LibraryDatabase {
     /// Registers or refreshes a playlist file reference.

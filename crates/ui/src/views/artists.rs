@@ -1,14 +1,16 @@
-use cadence_definitions::{SortDirection, ViewMode};
 use iced::widget::{Space, Widget, column, container, row, scrollable};
 use iced::{Alignment, Element, Length, Padding};
-use model::{ArtistSortField, ArtistSummary, TrackFilter, format_template};
 
-use super::ScrollOffset;
-
-use crate::message::Message;
 use cadence_component::{self as component, icons, styles};
+use cadence_definitions::{SortDirection, ViewMode};
 use cadence_font::Font;
 use cadence_theme::ThemeConfig;
+
+use model::{ArtistSortField, ArtistSummary, TrackFilter, format_template};
+
+use crate::message::Message;
+
+use super::ScrollOffset;
 
 #[cfg(test)]
 pub const DEFAULT_ARTIST_TILE_WIDTH: u32 = 140;

@@ -4,8 +4,9 @@ use iced::Task;
 use iced::widget::operation::Animation;
 use iced::widget::operation::scrollable::{AbsoluteOffset, scroll_to};
 
-use crate::message::Message;
 use config::{PlaylistSection, SettingsTab, ViewTab};
+
+use crate::message::Message;
 
 use super::*;
 

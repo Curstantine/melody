@@ -1,16 +1,19 @@
 use std::collections::VecDeque;
 
-use super::ScrollOffset;
-use cadence_definitions::SortDirection;
 use iced::widget::{Space, Widget, column, container, mouse_area, row, scrollable, text_input};
 use iced::{Alignment, Element, Length};
+
+use cadence_component::{self as component, button, icons, styles, text};
+use cadence_definitions::SortDirection;
+use cadence_font::Font;
+use cadence_theme::ThemeConfig;
+
 use model::{SortField, TrackFilter, TrackRow, format_template};
 
 use crate::app::context_menu::TrackMenuContext;
 use crate::message::Message;
-use cadence_component::{self as component, button, icons, styles, text};
-use cadence_font::Font;
-use cadence_theme::ThemeConfig;
+
+use super::ScrollOffset;
 
 /// Fixed pixel height of a single track row. The virtualization math depends on
 /// every row rendering at exactly this height.
@@ -286,8 +289,11 @@ impl LibraryView {
     ) -> Option<&TrackRow> {
         let cur_pos = current_id.and_then(|cur_id| self.rows.iter().position(|t| t.id == cur_id));
         if is_shuffle && !self.rows.is_empty() {
-            let rand_idx =
-                ::queue::shuffle_pick_index(cur_pos.unwrap_or(0), position_seed, self.rows.len());
+            let rand_idx = playback_queue::shuffle_pick_index(
+                cur_pos.unwrap_or(0),
+                position_seed,
+                self.rows.len(),
+            );
             return self.rows.get(rand_idx);
         }
 

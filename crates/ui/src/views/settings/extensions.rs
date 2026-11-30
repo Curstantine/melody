@@ -1,14 +1,16 @@
 use iced::widget::{Space, Widget, column, container, pick_list, row, slider, text_input, toggler};
 use iced::{Alignment, Border, Color, Element, Length};
 
-use crate::message::Message;
 use cadence_component::{self as component, button, icons, styles, text};
 use cadence_font::Font;
 use cadence_theme::ThemeConfig;
+
 use plugin::{
     ExtensionOrigin, ExtensionPermission, ExtensionSnapshot, ExtensionStatus, SelectChoice,
     SettingKind, SettingOption, SettingValue,
 };
+
+use crate::message::Message;
 
 use super::*;
 

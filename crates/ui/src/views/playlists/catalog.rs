@@ -9,6 +9,7 @@ use cadence_component::{self as component, button, icons, styles, text};
 use cadence_definitions::ViewMode;
 use cadence_font::Font;
 use cadence_theme::ThemeConfig;
+
 use model::{PlaylistSortField, format_template};
 
 use crate::message::Message;

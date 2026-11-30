@@ -1,7 +1,7 @@
 use std::{path::PathBuf, sync::Arc};
 
-use crate::app::context_menu::{ContextMenuAction, TrackMenuContext};
 use cadence_definitions::{RepeatMode, ViewMode};
+
 use config::{PlaylistSection, SettingsTab, ViewTab};
 use db::ScanSummary;
 use metadata::AudioTechnicalInfo;
@@ -11,6 +11,8 @@ use model::{
 };
 use playlist::PlaylistResolution;
 use thumbnail::CacheStats;
+
+use crate::app::context_menu::{ContextMenuAction, TrackMenuContext};
 
 /// What a resolved playlist should be used for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

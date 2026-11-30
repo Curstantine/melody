@@ -1,16 +1,18 @@
 use iced::widget::{Space, Widget, column, container, mouse_area, row, stack};
 use iced::{Element, Length};
 
-use crate::app::App;
-use crate::message::Message;
-use crate::views::{StatusBar, StatusBarContext};
 use cadence_component::{
     PlayerBarActions, PlayerPlaybackState, PlayerTrackInfo, button, icons, styles, text,
 };
 use cadence_theme::ThemeConfig;
 use cadence_window::WindowControlMessages;
+
 use config::ViewTab;
 use layout::schema::{ContainerStyle, LayoutComponent, LayoutNode, Orientation};
+
+use crate::app::App;
+use crate::message::Message;
+use crate::views::{StatusBar, StatusBarContext};
 
 impl App {
     pub fn render_layout<'a>(&'a self, theme_cfg: &'a ThemeConfig) -> Element<'a, Message> {

@@ -1,33 +1,3 @@
-use std::{
-    collections::BTreeMap,
-    path::{Path, PathBuf},
-    sync::Arc,
-    time::Duration,
-};
-
-use audio::{AudioController, AudioEngine};
-use cadence_definitions::RepeatMode;
-use crossbeam_channel::Receiver;
-use db::LibraryDatabase;
-use iced::futures::SinkExt;
-use iced::widget::{Space, Widget, container, image};
-use iced::{Element, Subscription, Task, Theme};
-use model::{Track, TrackRow};
-use plugin::{ExtensionConfigEntry, ExtensionSnapshot, PlayerAction, PluginManager};
-use tracing::{error, info};
-
-use crate::app::context_menu::ContextMenuState;
-use crate::message::Message;
-use crate::views::{
-    AlbumsView, ArtistsView, LibraryView, NowPlayingView, PlaylistsView, SettingsView,
-};
-use ::queue::QueueStore;
-use cadence_component::PlayerBar;
-use cadence_theme::ThemeManager;
-use cadence_window::TitlebarPressTracker;
-use config::{AppConfig, AppState, FontConfig, SettingsTab, ViewTab};
-use layout::LayoutManager;
-
 pub(crate) mod context_menu;
 mod library;
 mod persistence;
@@ -36,6 +6,39 @@ mod playlists;
 mod queue;
 mod settings;
 mod window;
+
+use std::{
+    collections::BTreeMap,
+    path::{Path, PathBuf},
+    sync::Arc,
+    time::Duration,
+};
+
+use crossbeam_channel::Receiver;
+use iced::futures::SinkExt;
+use iced::widget::{Space, Widget, container, image};
+use iced::{Element, Subscription, Task, Theme};
+use tracing::{error, info};
+
+use cadence_component::PlayerBar;
+use cadence_definitions::RepeatMode;
+use cadence_theme::ThemeManager;
+use cadence_window::TitlebarPressTracker;
+
+use audio::{AudioController, AudioEngine};
+use config::{AppConfig, AppState, FontConfig, SettingsTab, ViewTab};
+use db::LibraryDatabase;
+use layout::LayoutManager;
+use model::{Track, TrackRow};
+use playback_queue::QueueStore;
+use plugin::{ExtensionConfigEntry, ExtensionSnapshot, PlayerAction, PluginManager};
+
+use crate::app::context_menu::ContextMenuState;
+use crate::message::Message;
+use crate::views::{
+    AlbumsView, ArtistsView, LibraryView, NowPlayingView, PlaylistsView, SettingsView,
+};
+
 /// Album covers resolved per background chunk. Bounds the `IN (...)` lookup
 /// and the `spawn_blocking` downscale batch behind album/artist scrolling.
 pub const ALBUM_COVER_LOAD_CHUNK_SIZE: usize = 16;

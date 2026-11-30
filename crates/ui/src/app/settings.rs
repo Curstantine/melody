@@ -1,11 +1,13 @@
-use cadence_definitions::SortDirection;
 use iced::Task;
 use iced::widget::operation::Animation;
 use iced::widget::operation::scrollable::{RelativeOffset, snap_to};
 use tracing::info;
 
-use crate::message::Message;
+use cadence_definitions::SortDirection;
+
 use config::SettingsTab;
+
+use crate::message::Message;
 
 use super::*;
 

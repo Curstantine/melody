@@ -2,13 +2,16 @@ use iced::border::Radius;
 use iced::widget::{Space, Widget, column, container, pick_list, row, slider, text_input, toggler};
 use iced::{Alignment, Border, Color, Element, Length};
 
-use crate::message::Message;
 use cadence_component::{self as component, Marquee, button, icons, styles, text};
 use cadence_font::Font;
 use cadence_theme::ThemeConfig;
+
 use model::SortField;
 
+use crate::message::Message;
+
 use super::*;
+
 impl SettingsView {
     pub(super) fn view_debug<'a>(
         &'a self,

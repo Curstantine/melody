@@ -2,9 +2,9 @@ pub mod schema;
 
 use std::{collections::HashMap, fs, path::Path};
 
+use schema::parse_kdl_layout;
 use tracing::{error, info, warn};
 
-use schema::parse_kdl_layout;
 pub use schema::{
     AlbumsFormatConfig, Alignment, ArtistsFormatConfig, ColumnFormatConfig, ContainerStyle,
     LayoutComponent, LayoutNode, LayoutTemplate, LibraryFormatConfig, Orientation,

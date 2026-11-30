@@ -1,5 +1,6 @@
-use cadence_definitions::RepeatMode;
 use serde::{Deserialize, Serialize};
+
+use cadence_definitions::RepeatMode;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct TrackMetadata {
