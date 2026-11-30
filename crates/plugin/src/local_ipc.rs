@@ -88,16 +88,16 @@ impl IpcStream {
                 }
             };
 
-            if let Ok(xdg) = std::env::var("XDG_RUNTIME_DIR") {
-                if !xdg.is_empty() {
-                    push_unique(PathBuf::from(xdg));
-                }
+            if let Ok(xdg) = std::env::var("XDG_RUNTIME_DIR")
+                && !xdg.is_empty()
+            {
+                push_unique(PathBuf::from(xdg));
             }
             for var in ["TMPDIR", "TMP", "TEMP"] {
-                if let Ok(dir) = std::env::var(var) {
-                    if !dir.is_empty() {
-                        push_unique(PathBuf::from(dir));
-                    }
+                if let Ok(dir) = std::env::var(var)
+                    && !dir.is_empty()
+                {
+                    push_unique(PathBuf::from(dir));
                 }
             }
             push_unique(PathBuf::from("/tmp"));

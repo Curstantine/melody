@@ -4262,7 +4262,6 @@ dependencies = [
  "cadence-definitions",
  "crossbeam-channel",
  "melody-extension-sdk",
- "model",
  "path",
  "serde",
  "serde_json",
