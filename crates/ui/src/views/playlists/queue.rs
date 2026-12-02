@@ -106,10 +106,14 @@ impl PlaylistsView {
     ) -> Element<'a, Message> {
         row![
             column![
-                text(font, name).size(font.px(15.0)).color(theme_cfg.text),
+                text(font, name)
+                    .size(font.px(15.0))
+                    .color(theme_cfg.text)
+                    .selectable(true),
                 text(font, track_count_str)
                     .size(font.px(11.0))
-                    .color(theme_cfg.text_muted),
+                    .color(theme_cfg.text_muted)
+                    .selectable(true),
             ]
             .spacing(2)
             .width(Length::Fill),

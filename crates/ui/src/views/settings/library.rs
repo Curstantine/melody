@@ -160,7 +160,8 @@ impl SettingsView {
                         text(font, folder_path.as_str())
                             .size(font.px(12.0))
                             .color(theme_cfg.text)
-                            .width(Length::Fill),
+                            .width(Length::Fill)
+                            .selectable(true),
                         rescan_btn,
                         Space::new().width(SPACE_MD),
                         remove_btn,

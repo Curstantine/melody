@@ -160,6 +160,7 @@ impl SettingsView {
             text(font, meta_parts)
                 .size(font.px(11.0))
                 .color(theme_cfg.text_muted)
+                .selectable(true)
         ];
         if ext.origin == ExtensionOrigin::User {
             left_meta = left_meta.push(pill_badge(
@@ -167,10 +168,17 @@ impl SettingsView {
                 font,
                 "Installed",
                 theme_cfg.text_muted,
+                false,
             ));
         }
         let left_meta = left_meta
-            .push(pill_badge(theme_cfg, font, status_label, status_color))
+            .push(pill_badge(
+                theme_cfg,
+                font,
+                status_label,
+                status_color,
+                false,
+            ))
             .spacing(SPACE_MD)
             .align_y(Alignment::Center)
             .wrap();
@@ -207,6 +215,7 @@ impl SettingsView {
                 text(font, ext.manifest.description.as_str())
                     .size(font.px(12.0))
                     .color(theme_cfg.text_muted)
+                    .selectable(true)
                     .boxed(),
             );
         }
@@ -482,6 +491,7 @@ fn view_permissions_row<'a>(
             font,
             "No special permissions",
             theme_cfg.text_muted,
+            false,
         ));
     } else {
         for perm in &ext.manifest.permissions {
@@ -496,7 +506,13 @@ fn view_permissions_row<'a>(
             } else {
                 perm.label().to_string()
             };
-            badges = badges.push(pill_badge(theme_cfg, font, label, theme_cfg.text_muted));
+            badges = badges.push(pill_badge(
+                theme_cfg,
+                font,
+                label,
+                theme_cfg.text_muted,
+                true,
+            ));
         }
     }
 
@@ -538,19 +554,25 @@ fn pill_badge<'a>(
     font: Font,
     label: impl Into<String>,
     color: Color,
+    selectable: bool,
 ) -> Element<'a, Message> {
-    container(text(font, label.into()).size(font.px(10.0)).color(color))
-        .padding([2, 6])
-        .style(move |_| container::Style {
-            background: Some(iced::Background::Color(theme_cfg.surface)),
-            border: Border {
-                radius: theme_cfg.border_radius.sm,
-                color: theme_cfg.border,
-                width: 1.0,
-            },
-            ..Default::default()
-        })
-        .boxed()
+    container(
+        text(font, label.into())
+            .size(font.px(10.0))
+            .color(color)
+            .selectable(selectable),
+    )
+    .padding([2, 6])
+    .style(move |_| container::Style {
+        background: Some(iced::Background::Color(theme_cfg.surface)),
+        border: Border {
+            radius: theme_cfg.border_radius.sm,
+            color: theme_cfg.border,
+            width: 1.0,
+        },
+        ..Default::default()
+    })
+    .boxed()
 }
 
 fn status_banner<'a>(
@@ -559,19 +581,24 @@ fn status_banner<'a>(
     color: Color,
     msg: &'a str,
 ) -> Element<'a, Message> {
-    container(text(font, msg).size(font.px(12.0)).color(color))
-        .padding(BANNER_PADDING)
-        .width(Length::Fill)
-        .style(move |_| container::Style {
-            background: Some(iced::Background::Color(Color::from_rgba(
-                color.r, color.g, color.b, 0.1,
-            ))),
-            border: Border {
-                radius: theme_cfg.border_radius.sm,
-                color,
-                width: 1.0,
-            },
-            ..Default::default()
-        })
-        .boxed()
+    container(
+        text(font, msg)
+            .size(font.px(12.0))
+            .color(color)
+            .selectable(true),
+    )
+    .padding(BANNER_PADDING)
+    .width(Length::Fill)
+    .style(move |_| container::Style {
+        background: Some(iced::Background::Color(Color::from_rgba(
+            color.r, color.g, color.b, 0.1,
+        ))),
+        border: Border {
+            radius: theme_cfg.border_radius.sm,
+            color,
+            width: 1.0,
+        },
+        ..Default::default()
+    })
+    .boxed()
 }

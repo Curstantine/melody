@@ -20,6 +20,7 @@ impl SettingsView {
             text(font, format!("v{current_version}"))
                 .size(font.px(10.0))
                 .color(theme_cfg.text_muted)
+                .selectable(true)
         };
 
         let mut section = column![].spacing(SPACE_MD).width(Length::Fill);
@@ -171,7 +172,8 @@ fn update_info_row<'a>(
         Space::new().width(Length::Fill),
         text(font, format!("v{current_version}"))
             .size(font.px(10.0))
-            .color(theme_cfg.text_muted),
+            .color(theme_cfg.text_muted)
+            .selectable(true),
     ]
     .align_y(Alignment::Center)
     .boxed()

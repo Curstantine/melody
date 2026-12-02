@@ -149,10 +149,12 @@ impl PlaylistsView {
             column![
                 text(font, self.detail_name.as_str())
                     .size(font.px(15.0))
-                    .color(theme_cfg.text),
+                    .color(theme_cfg.text)
+                    .selectable(true),
                 text(font, self.detail_tracks_str.as_str())
                     .size(font.px(11.0))
-                    .color(theme_cfg.text_muted),
+                    .color(theme_cfg.text_muted)
+                    .selectable(true),
             ]
             .spacing(2)
             .boxed()

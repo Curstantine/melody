@@ -238,6 +238,7 @@ impl NowPlayingView {
                         .size(base_size)
                         .color(theme_cfg.text)
                         .font(lyrics_font)
+                        .selectable(true)
                         .boxed(),
                     None => {
                         if let Some(ref lyr) = self.current_lyrics {
@@ -245,6 +246,7 @@ impl NowPlayingView {
                                 .size(base_size)
                                 .color(theme_cfg.text)
                                 .font(lyrics_font)
+                                .selectable(true)
                                 .boxed()
                         } else {
                             column![
@@ -301,7 +303,8 @@ impl NowPlayingView {
                     let title = text(ui_font, &track.title)
                         .size(ui_font.px(17.0))
                         .color(theme_cfg.text)
-                        .align_y(Alignment::Center);
+                        .align_y(Alignment::Center)
+                        .selectable(true);
 
                     let artist_album_str = if !self.cached.artist_album.is_empty() {
                         self.cached.artist_album.as_str()
@@ -310,11 +313,13 @@ impl NowPlayingView {
                     };
                     let artist_album_text = text(ui_font, artist_album_str)
                         .size(ui_font.px(13.0))
-                        .color(theme_cfg.text_muted);
+                        .color(theme_cfg.text_muted)
+                        .selectable(true);
 
                     let details_row = text(ui_font, self.cached.details_row.as_str())
                         .size(ui_font.px(11.0))
-                        .color(theme_cfg.text_muted);
+                        .color(theme_cfg.text_muted)
+                        .selectable(true);
 
                     // Optional tags (Album Artist, Composer, Label)
                     let mut extra_tags = column![].spacing(2);
@@ -322,14 +327,16 @@ impl NowPlayingView {
                         extra_tags = extra_tags.push(
                             text(ui_font, alb_artist.as_str())
                                 .size(ui_font.px(11.0))
-                                .color(theme_cfg.text_muted),
+                                .color(theme_cfg.text_muted)
+                                .selectable(true),
                         );
                     }
                     if let Some(ref comp) = self.cached.composer_tag {
                         extra_tags = extra_tags.push(
                             text(ui_font, comp.as_str())
                                 .size(ui_font.px(11.0))
-                                .color(theme_cfg.text_muted),
+                                .color(theme_cfg.text_muted)
+                                .selectable(true),
                         );
                     }
 
@@ -437,7 +444,8 @@ impl NowPlayingView {
                                             .width(80),
                                         text(ui_font, val.as_str())
                                             .size(ui_font.px(11.0))
-                                            .color(theme_cfg.text),
+                                            .color(theme_cfg.text)
+                                            .selectable(true),
                                     ]
                                     .align_y(Alignment::Center)
                                     .boxed(),

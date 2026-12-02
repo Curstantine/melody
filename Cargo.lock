@@ -770,7 +770,7 @@ checksum = "776dfebd015e2d8732c684a2c71003674ccb49457b539b9e82151ba38e96dd7c"
 [[package]]
 name = "cadence-component"
 version = "0.1.0"
-source = "git+https://github.com/Curstantine/cadence.git?branch=master#56997896bf32c8222bced4258770a728bc99d57b"
+source = "git+https://github.com/Curstantine/cadence.git?branch=master#320d7ae48a5101415c0fe5dd07996b1bd67aa5ed"
 dependencies = [
  "cadence-definitions",
  "cadence-font",
@@ -782,7 +782,7 @@ dependencies = [
 [[package]]
 name = "cadence-definitions"
 version = "0.1.0"
-source = "git+https://github.com/Curstantine/cadence.git?branch=master#56997896bf32c8222bced4258770a728bc99d57b"
+source = "git+https://github.com/Curstantine/cadence.git?branch=master#320d7ae48a5101415c0fe5dd07996b1bd67aa5ed"
 dependencies = [
  "serde",
 ]
@@ -790,7 +790,7 @@ dependencies = [
 [[package]]
 name = "cadence-font"
 version = "0.1.0"
-source = "git+https://github.com/Curstantine/cadence.git?branch=master#56997896bf32c8222bced4258770a728bc99d57b"
+source = "git+https://github.com/Curstantine/cadence.git?branch=master#320d7ae48a5101415c0fe5dd07996b1bd67aa5ed"
 dependencies = [
  "iced",
  "serde",
@@ -799,7 +799,7 @@ dependencies = [
 [[package]]
 name = "cadence-path"
 version = "0.1.0"
-source = "git+https://github.com/Curstantine/cadence.git?branch=master#56997896bf32c8222bced4258770a728bc99d57b"
+source = "git+https://github.com/Curstantine/cadence.git?branch=master#320d7ae48a5101415c0fe5dd07996b1bd67aa5ed"
 dependencies = [
  "directories",
 ]
@@ -807,7 +807,7 @@ dependencies = [
 [[package]]
 name = "cadence-theme"
 version = "0.1.0"
-source = "git+https://github.com/Curstantine/cadence.git?branch=master#56997896bf32c8222bced4258770a728bc99d57b"
+source = "git+https://github.com/Curstantine/cadence.git?branch=master#320d7ae48a5101415c0fe5dd07996b1bd67aa5ed"
 dependencies = [
  "iced",
  "serde",
@@ -819,7 +819,7 @@ dependencies = [
 [[package]]
 name = "cadence-window"
 version = "0.1.0"
-source = "git+https://github.com/Curstantine/cadence.git?branch=master#56997896bf32c8222bced4258770a728bc99d57b"
+source = "git+https://github.com/Curstantine/cadence.git?branch=master#320d7ae48a5101415c0fe5dd07996b1bd67aa5ed"
 dependencies = [
  "cadence-component",
  "cadence-font",
