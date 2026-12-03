@@ -55,6 +55,8 @@ iced = { workspace = true, features = [
   "svg",
   "image",
   "advanced",
+  "vello-cpu",
+  "vello-cpu-multithreading",
 ] }
 crossbeam-channel.workspace = true
 rfd.workspace = true
