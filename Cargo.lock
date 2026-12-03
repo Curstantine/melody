@@ -457,7 +457,7 @@ checksum = "1505bd5d3d116872e7271a6d4e16d81d0c8570876c8de68093a09ac269d8aac0"
 
 [[package]]
 name = "audio"
-version = "0.5.9"
+version = "0.5.10"
 dependencies = [
  "cpal",
  "crossbeam-channel",
@@ -1004,7 +1004,7 @@ dependencies = [
 
 [[package]]
 name = "config"
-version = "0.5.9"
+version = "0.5.10"
 dependencies = [
  "audio",
  "cadence-definitions",
@@ -1324,7 +1324,7 @@ checksum = "be1e0bca6c3637f992fc1cc7cbc52a78c1ef6db076dbf1059c4323d6a2048376"
 
 [[package]]
 name = "db"
-version = "0.5.9"
+version = "0.5.10"
 dependencies = [
  "cadence-definitions",
  "metadata",
@@ -2978,7 +2978,7 @@ dependencies = [
 
 [[package]]
 name = "layout"
-version = "0.5.9"
+version = "0.5.10"
 dependencies = [
  "iced",
  "kdl 6.7.1",
@@ -3160,7 +3160,7 @@ checksum = "ef9ac18847474e638e3702b76c65d4eb93428471a74778ef0f1be711717f89b5"
 
 [[package]]
 name = "lyrics"
-version = "0.5.9"
+version = "0.5.10"
 dependencies = [
  "encoding_rs",
  "metadata",
@@ -3204,7 +3204,7 @@ dependencies = [
 
 [[package]]
 name = "media_controls"
-version = "0.5.9"
+version = "0.5.10"
 dependencies = [
  "async-io",
  "cadence-definitions",
@@ -3249,7 +3249,7 @@ dependencies = [
 
 [[package]]
 name = "melody-extension-sdk"
-version = "0.5.9"
+version = "0.5.10"
 dependencies = [
  "cadence-definitions",
  "serde",
@@ -3291,7 +3291,7 @@ dependencies = [
 
 [[package]]
 name = "metadata"
-version = "0.5.9"
+version = "0.5.10"
 dependencies = [
  "crossbeam-channel",
  "encoding_rs",
@@ -3388,7 +3388,7 @@ dependencies = [
 
 [[package]]
 name = "model"
-version = "0.5.9"
+version = "0.5.10"
 dependencies = [
  "serde",
 ]
@@ -4164,7 +4164,7 @@ checksum = "2ee67f1008b1ba2321834326597b8e186293b049a023cdef258527550b9935b4"
 
 [[package]]
 name = "path"
-version = "0.5.9"
+version = "0.5.10"
 dependencies = [
  "cadence-path",
 ]
@@ -4256,7 +4256,7 @@ checksum = "b4596b6d070b27117e987119b4dac604f3c58cfb0b191112e24771b2faeac1a6"
 
 [[package]]
 name = "playlist"
-version = "0.5.9"
+version = "0.5.10"
 dependencies = [
  "encoding_rs",
  "model",
@@ -4266,7 +4266,7 @@ dependencies = [
 
 [[package]]
 name = "plugin"
-version = "0.5.9"
+version = "0.5.10"
 dependencies = [
  "cadence-definitions",
  "crossbeam-channel",
@@ -4481,7 +4481,7 @@ dependencies = [
 
 [[package]]
 name = "queue"
-version = "0.5.9"
+version = "0.5.10"
 dependencies = [
  "model",
 ]
@@ -5892,7 +5892,7 @@ dependencies = [
 
 [[package]]
 name = "thumbnail"
-version = "0.5.9"
+version = "0.5.10"
 dependencies = [
  "image",
  "md-5",
@@ -6481,7 +6481,7 @@ dependencies = [
 
 [[package]]
 name = "ui"
-version = "0.5.9"
+version = "0.5.10"
 dependencies = [
  "audio",
  "cadence-component",
@@ -6591,7 +6591,7 @@ checksum = "6d49784317cd0d1ee7ec5c716dd598ec5b4483ea832a2dced265471cc0f690ae"
 
 [[package]]
 name = "updater"
-version = "0.5.9"
+version = "0.5.10"
 dependencies = [
  "tokio",
  "tracing",
