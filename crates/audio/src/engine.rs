@@ -189,13 +189,19 @@ fn init_cpal_output_stream(
     device_name: Option<&str>,
     status: &AudioStatus,
     flush_flag: &Arc<AtomicBool>,
+    boundaries_crossed: &Arc<AtomicU64>,
 ) -> AudioStreamContext {
     let host = cpal::default_host();
     let device = resolve_output_device(&host, device_name);
 
     let (stream, device_sample_rate, device_channels, ring_producer, boundary_producer) =
         match device {
-            Some(dev) => match setup_cpal_stream(&dev, status.clone(), flush_flag.clone()) {
+            Some(dev) => match setup_cpal_stream(
+                &dev,
+                status.clone(),
+                flush_flag.clone(),
+                boundaries_crossed.clone(),
+            ) {
                 Ok((st, sr, ch, latency_us, prod, bound_prod)) => {
                     let active_name = dev
                         .description()
@@ -240,8 +246,39 @@ fn ensure_stream<'a>(
     device_name: Option<&str>,
     status: &AudioStatus,
     flush_flag: &Arc<AtomicBool>,
+    boundaries_crossed: &Arc<AtomicU64>,
 ) -> &'a mut AudioStreamContext {
-    ctx.get_or_insert_with(|| init_cpal_output_stream(device_name, status, flush_flag))
+    ctx.get_or_insert_with(|| {
+        init_cpal_output_stream(device_name, status, flush_flag, boundaries_crossed)
+    })
+}
+
+fn reap_draining_track(
+    draining_track: &mut Option<(LoadedTrack, u64)>,
+    boundaries_crossed: &AtomicU64,
+) {
+    if let Some((_, seq)) = draining_track
+        && boundaries_crossed.load(Ordering::Acquire) >= *seq
+    {
+        *draining_track = None;
+    }
+}
+
+fn rollback_draining_track(
+    draining_track: &mut Option<(LoadedTrack, u64)>,
+    loaded_track: &mut Option<LoadedTrack>,
+    next_track: &mut Option<LoadedTrack>,
+    preserve_next: bool,
+) -> bool {
+    let Some((prev, _)) = draining_track.take() else {
+        return false;
+    };
+    if preserve_next && let Some(mut next) = loaded_track.take() {
+        next.seek_to_start();
+        *next_track = Some(next);
+    }
+    *loaded_track = Some(prev);
+    true
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -251,8 +288,10 @@ fn switch_output_device(
     new_device: Option<String>,
     status: &AudioStatus,
     flush_flag: &Arc<AtomicBool>,
+    boundaries_crossed: &Arc<AtomicU64>,
     loaded_track: &mut Option<LoadedTrack>,
     next_track: &mut Option<LoadedTrack>,
+    draining_track: &mut Option<(LoadedTrack, u64)>,
     written_samples: &mut u64,
     resampling_cfg: &crate::resample::ResamplingConfig,
 ) {
@@ -264,11 +303,14 @@ fn switch_output_device(
         *stream_ctx = None;
         flush_flag.store(false, Ordering::SeqCst);
         *written_samples = 0;
+        reap_draining_track(draining_track, boundaries_crossed);
+        rollback_draining_track(draining_track, loaded_track, next_track, true);
         let ctx = ensure_stream(
             stream_ctx,
             selected_output_device.as_deref(),
             status,
             flush_flag,
+            boundaries_crossed,
         );
         let sr = ctx.device_sample_rate;
         let ch = ctx.device_channels;
@@ -294,8 +336,10 @@ fn run_audio_worker(
 
     let mut stream_ctx: Option<AudioStreamContext> = None;
     let mut selected_output_device: Option<String> = None;
+    let boundaries_crossed = Arc::new(AtomicU64::new(0));
     let mut loaded_track: Option<LoadedTrack> = None;
     let mut next_track: Option<LoadedTrack> = None;
+    let mut draining_track: Option<(LoadedTrack, u64)> = None;
     let mut written_samples: u64 = 0;
     let mut eof_deadline: Option<Instant> = None;
     let mut resampling_cfg = crate::resample::ResamplingConfig::default();
@@ -310,8 +354,10 @@ fn run_audio_worker(
                     new_device,
                     &status,
                     &flush_flag,
+                    &boundaries_crossed,
                     &mut loaded_track,
                     &mut next_track,
+                    &mut draining_track,
                     &mut written_samples,
                     &resampling_cfg,
                 );
@@ -332,6 +378,7 @@ fn run_audio_worker(
                     selected_output_device.as_deref(),
                     &status,
                     &flush_flag,
+                    &boundaries_crossed,
                 );
                 (
                     ctx.device_sample_rate,
@@ -346,6 +393,8 @@ fn run_audio_worker(
                 &status,
                 &mut loaded_track,
                 &mut next_track,
+                &mut draining_track,
+                &boundaries_crossed,
                 &flush_flag,
                 prod,
                 &mut written_samples,
@@ -357,16 +406,20 @@ fn run_audio_worker(
 
         // 2. Decode audio if playing and loaded
         if status.is_playing() {
+            reap_draining_track(&mut draining_track, &boundaries_crossed);
             let ctx = ensure_stream(
                 &mut stream_ctx,
                 selected_output_device.as_deref(),
                 &status,
                 &flush_flag,
+                &boundaries_crossed,
             );
             let output_latency_us = &ctx.output_latency_us;
 
             let mut transition_to = None;
             if let Some(track) = loaded_track.as_mut() {
+                let can_transition =
+                    draining_track.is_none() && !flush_flag.load(Ordering::Relaxed);
                 if !track.reached_eof() {
                     eof_deadline = None;
 
@@ -376,11 +429,13 @@ fn run_audio_worker(
                         written_samples: &mut written_samples,
                     };
                     if track.decode_step(&mut sink)
+                        && can_transition
+                        && !flush_flag.load(Ordering::Relaxed)
                         && let Some(next) = next_track.take()
                     {
                         transition_to = Some(next);
                     }
-                } else if let Some(next) = next_track.take() {
+                } else if can_transition && let Some(next) = next_track.take() {
                     transition_to = Some(next);
                 } else {
                     let is_empty = ctx
@@ -429,19 +484,30 @@ fn run_audio_worker(
             }
 
             if let Some(next) = transition_to {
-                info!(
-                    "Transitioning gaplessly to next track {:?} (switch at sample {})",
-                    next.path(),
-                    written_samples
-                );
                 if let Some(ref mut bp) = ctx.boundary_producer {
-                    let _ = bp.try_push(TrackBoundary {
+                    let expected = boundaries_crossed.load(Ordering::Acquire) + 1;
+                    let boundary = TrackBoundary {
                         switch_at_sample: written_samples,
                         next_duration_ms: next.duration_ms(),
-                    });
+                    };
+                    if bp.try_push(boundary).is_ok() {
+                        info!(
+                            "Transitioning gaplessly to next track {:?} (switch at sample {})",
+                            next.path(),
+                            written_samples
+                        );
+                        if let Some(prev) = loaded_track.replace(next) {
+                            draining_track = Some((prev, expected));
+                        }
+                        eof_deadline = None;
+                    } else {
+                        next_track = Some(next);
+                        thread::sleep(Duration::from_millis(5));
+                    }
+                } else {
+                    loaded_track = Some(next);
+                    eof_deadline = None;
                 }
-                loaded_track = Some(next);
-                eof_deadline = None;
             }
         } else {
             eof_deadline = None;
@@ -455,8 +521,10 @@ fn run_audio_worker(
                         new_device,
                         &status,
                         &flush_flag,
+                        &boundaries_crossed,
                         &mut loaded_track,
                         &mut next_track,
+                        &mut draining_track,
                         &mut written_samples,
                         &resampling_cfg,
                     );
@@ -477,6 +545,7 @@ fn run_audio_worker(
                             selected_output_device.as_deref(),
                             &status,
                             &flush_flag,
+                            &boundaries_crossed,
                         );
                         (
                             ctx.device_sample_rate,
@@ -491,6 +560,8 @@ fn run_audio_worker(
                         &status,
                         &mut loaded_track,
                         &mut next_track,
+                        &mut draining_track,
+                        &boundaries_crossed,
                         &flush_flag,
                         prod,
                         &mut written_samples,
@@ -598,11 +669,21 @@ struct CallbackState<'a> {
     boundary_consumer: &'a mut ringbuf::HeapCons<TrackBoundary>,
     current_boundary: &'a mut Option<TrackBoundary>,
     consumed_samples: &'a mut u64,
+    boundaries_crossed: &'a AtomicU64,
     flush_flag: &'a AtomicBool,
     status: &'a AudioStatus,
     sample_rate: u32,
     channels: usize,
     pos_rem: &'a mut u64,
+}
+
+fn complete_boundary_transition(state: &mut CallbackState, next_duration_ms: u64) {
+    *state.current_boundary = None;
+    state.status.set_duration_ms(next_duration_ms);
+    state.status.set_position_ms(0);
+    *state.pos_rem = 0;
+    state.boundaries_crossed.fetch_add(1, Ordering::Release);
+    state.status.set_gapless_transition(true);
 }
 
 fn pop_samples_with_boundary(data: &mut [f32], state: &mut CallbackState) -> usize {
@@ -617,11 +698,7 @@ fn pop_samples_with_boundary(data: &mut [f32], state: &mut CallbackState) -> usi
             let target = b.switch_at_sample;
             if *state.consumed_samples >= target {
                 let next_dur = b.next_duration_ms;
-                *state.current_boundary = None;
-                state.status.set_duration_ms(next_dur);
-                state.status.set_position_ms(0);
-                *state.pos_rem = 0;
-                state.status.set_gapless_transition(true);
+                complete_boundary_transition(state, next_dur);
                 continue;
             }
 
@@ -646,11 +723,7 @@ fn pop_samples_with_boundary(data: &mut [f32], state: &mut CallbackState) -> usi
 
             if *state.consumed_samples >= target {
                 let next_dur = b.next_duration_ms;
-                *state.current_boundary = None;
-                state.status.set_duration_ms(next_dur);
-                state.status.set_position_ms(0);
-                *state.pos_rem = 0;
-                state.status.set_gapless_transition(true);
+                complete_boundary_transition(state, next_dur);
             }
 
             if read < to_read {
@@ -680,6 +753,7 @@ fn setup_cpal_stream(
     device: &cpal::Device,
     status: AudioStatus,
     flush_flag: Arc<AtomicBool>,
+    boundaries_crossed: Arc<AtomicU64>,
 ) -> Result<CpalStreamSetup, AudioEngineError> {
     let config = device.default_output_config()?;
     let sample_rate = config.sample_rate();
@@ -693,6 +767,7 @@ fn setup_cpal_stream(
 
     let flush_cb = flush_flag.clone();
     let status_cb = status.clone();
+    let boundaries_cb = boundaries_crossed;
 
     let latency_us = Arc::new(AtomicU64::new(0));
     let latency_cb = latency_us.clone();
@@ -715,6 +790,7 @@ fn setup_cpal_stream(
                         boundary_consumer: &mut boundary_consumer,
                         current_boundary: &mut current_boundary,
                         consumed_samples: &mut consumed_samples,
+                        boundaries_crossed: &boundaries_cb,
                         flush_flag: &flush_cb,
                         status: &status_cb,
                         sample_rate,
@@ -739,6 +815,7 @@ fn setup_cpal_stream(
                             boundary_consumer: &mut boundary_consumer,
                             current_boundary: &mut current_boundary,
                             consumed_samples: &mut consumed_samples,
+                            boundaries_crossed: &boundaries_cb,
                             flush_flag: &flush_cb,
                             status: &status_cb,
                             sample_rate,
@@ -764,6 +841,7 @@ fn setup_cpal_stream(
                             boundary_consumer: &mut boundary_consumer,
                             current_boundary: &mut current_boundary,
                             consumed_samples: &mut consumed_samples,
+                            boundaries_crossed: &boundaries_cb,
                             flush_flag: &flush_cb,
                             status: &status_cb,
                             sample_rate,
@@ -902,6 +980,8 @@ fn handle_command(
     status: &AudioStatus,
     loaded_track: &mut Option<LoadedTrack>,
     next_track: &mut Option<LoadedTrack>,
+    draining_track: &mut Option<(LoadedTrack, u64)>,
+    boundaries_crossed: &AtomicU64,
     flush_flag: &Arc<AtomicBool>,
     ring_producer: &mut Option<ringbuf::HeapProd<f32>>,
     written_samples: &mut u64,
@@ -913,14 +993,13 @@ fn handle_command(
     match cmd {
         AudioCommand::Load { path, autoplay } => {
             info!("Loading audio file: {:?}", path);
+            flush_audio_buffer(flush_flag, has_active_stream);
+            *written_samples = 0;
+            *draining_track = None;
             *next_track = None;
+            status.set_gapless_transition(false);
             match LoadedTrack::load(&path, device_sample_rate, device_channels, resampling_cfg) {
                 Ok(track) => {
-                    // Flush any stale audio from the previous track and wait for the consumer
-                    // callback to acknowledge it before loading the new track and decoding samples.
-                    flush_audio_buffer(flush_flag, has_active_stream);
-                    *written_samples = 0;
-
                     let duration_ms = track.duration_ms();
                     *loaded_track = Some(track);
                     status.set_duration_ms(duration_ms);
@@ -973,18 +1052,32 @@ fn handle_command(
             }
         }
         AudioCommand::Stop => {
+            flush_audio_buffer(flush_flag, has_active_stream);
+            *written_samples = 0;
+            reap_draining_track(draining_track, boundaries_crossed);
+            rollback_draining_track(draining_track, loaded_track, next_track, false);
+            *next_track = None;
             status.set_playing(false);
             status.set_position_ms(0);
-            *next_track = None;
+            status.set_ended(false);
+            status.set_gapless_transition(false);
             if let Some(track) = loaded_track.as_mut() {
                 track.seek_to_start();
             }
-            flush_audio_buffer(flush_flag, has_active_stream);
-            *written_samples = 0;
         }
         AudioCommand::Seek(duration) => {
+            flush_audio_buffer(flush_flag, has_active_stream);
+            *written_samples = 0;
+            reap_draining_track(draining_track, boundaries_crossed);
+            let rolled_back =
+                rollback_draining_track(draining_track, loaded_track, next_track, true);
+
             if let Some(track) = loaded_track.as_mut() {
-                let dur_ms = status.duration_ms();
+                let dur_ms = if track.duration_ms() > 0 {
+                    track.duration_ms()
+                } else {
+                    status.duration_ms()
+                };
                 let target_dur = if dur_ms > 0 {
                     duration.min(Duration::from_millis(dur_ms))
                 } else {
@@ -993,13 +1086,11 @@ fn handle_command(
 
                 match track.seek(target_dur) {
                     Ok(_) => {
-                        flush_audio_buffer(flush_flag, has_active_stream);
-                        *written_samples = 0;
-
-                        if let Some(next) = next_track {
+                        if !rolled_back && let Some(next) = next_track.as_mut() {
                             next.seek_to_start();
                         }
 
+                        status.set_ended(false);
                         status.set_position_ms(target_dur.as_millis() as u64);
                     }
                     Err(e) => {
@@ -1018,6 +1109,9 @@ fn handle_command(
                 track.reconfigure_resampler(device_sample_rate, device_channels, &new_cfg);
             }
             if let Some(track) = next_track.as_mut() {
+                track.reconfigure_resampler(device_sample_rate, device_channels, &new_cfg);
+            }
+            if let Some((track, _)) = draining_track.as_mut() {
                 track.reconfigure_resampler(device_sample_rate, device_channels, &new_cfg);
             }
         }
@@ -1173,6 +1267,7 @@ mod tests {
         });
 
         let flush_flag = AtomicBool::new(false);
+        let boundaries_crossed = AtomicU64::new(0);
         let mut current_boundary = None;
         let mut consumed_samples: u64 = 0;
         let mut pos_rem: u64 = 0;
@@ -1182,6 +1277,7 @@ mod tests {
             boundary_consumer: &mut boundary_cons,
             current_boundary: &mut current_boundary,
             consumed_samples: &mut consumed_samples,
+            boundaries_crossed: &boundaries_crossed,
             flush_flag: &flush_flag,
             status: &status,
             sample_rate: 44100,
@@ -1199,9 +1295,151 @@ mod tests {
 
         // Check that gapless transition was triggered
         assert!(status.take_gapless_transition());
+        assert_eq!(boundaries_crossed.load(Ordering::Acquire), 1);
         assert_eq!(status.duration_ms(), 200_000);
         assert_eq!(state.current_boundary, &None);
         assert_eq!(*state.consumed_samples, 100);
+    }
+
+    #[cfg(any(feature = "ffmpeg", feature = "symphonia"))]
+    struct TempWav(PathBuf);
+
+    #[cfg(any(feature = "ffmpeg", feature = "symphonia"))]
+    impl Drop for TempWav {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_file(&self.0);
+        }
+    }
+
+    #[cfg(any(feature = "ffmpeg", feature = "symphonia"))]
+    fn temp_wav(name: &str, frames: u32) -> TempWav {
+        let path = std::env::temp_dir().join(format!(
+            "melody-engine-test-{name}-{}.wav",
+            std::process::id()
+        ));
+        let data_size = frames * 4;
+        let mut buf = Vec::with_capacity((44 + data_size) as usize);
+        buf.extend_from_slice(b"RIFF");
+        buf.extend_from_slice(&(36 + data_size).to_le_bytes());
+        buf.extend_from_slice(b"WAVEfmt ");
+        buf.extend_from_slice(&16u32.to_le_bytes());
+        buf.extend_from_slice(&1u16.to_le_bytes());
+        buf.extend_from_slice(&2u16.to_le_bytes());
+        buf.extend_from_slice(&44100u32.to_le_bytes());
+        buf.extend_from_slice(&(44100u32 * 4).to_le_bytes());
+        buf.extend_from_slice(&4u16.to_le_bytes());
+        buf.extend_from_slice(&16u16.to_le_bytes());
+        buf.extend_from_slice(b"data");
+        buf.extend_from_slice(&data_size.to_le_bytes());
+        buf.resize(44 + data_size as usize, 0);
+        std::fs::write(&path, buf).expect("write test wav");
+        TempWav(path)
+    }
+
+    #[cfg(any(feature = "ffmpeg", feature = "symphonia"))]
+    struct TestWorker {
+        status: AudioStatus,
+        flush_flag: Arc<AtomicBool>,
+        boundaries_crossed: AtomicU64,
+        loaded: Option<LoadedTrack>,
+        next: Option<LoadedTrack>,
+        draining: Option<(LoadedTrack, u64)>,
+        written: u64,
+        cfg: crate::resample::ResamplingConfig,
+    }
+
+    #[cfg(any(feature = "ffmpeg", feature = "symphonia"))]
+    impl TestWorker {
+        fn new() -> Self {
+            Self {
+                status: AudioStatus::new(),
+                flush_flag: Arc::new(AtomicBool::new(false)),
+                boundaries_crossed: AtomicU64::new(0),
+                loaded: None,
+                next: None,
+                draining: None,
+                written: 0,
+                cfg: crate::resample::ResamplingConfig::default(),
+            }
+        }
+
+        fn cmd(&mut self, cmd: AudioCommand) {
+            handle_command(
+                cmd,
+                &self.status,
+                &mut self.loaded,
+                &mut self.next,
+                &mut self.draining,
+                &self.boundaries_crossed,
+                &self.flush_flag,
+                &mut None,
+                &mut self.written,
+                44100,
+                2,
+                &mut self.cfg,
+            );
+        }
+
+        fn decode_eof_and_transition(&mut self) -> u64 {
+            let rb = HeapRb::<f32>::new(RING_BUFFER_CAPACITY);
+            let (prod, _cons) = rb.split();
+            let mut prod = Some(prod);
+            let mut sink = RingSink {
+                ring_producer: &mut prod,
+                flush_flag: &self.flush_flag,
+                written_samples: &mut self.written,
+            };
+            while !self.loaded.as_mut().unwrap().decode_step(&mut sink) {}
+            let expected = self.boundaries_crossed.load(Ordering::Acquire) + 1;
+            let next = self.next.take().unwrap();
+            let prev = self.loaded.replace(next).unwrap();
+            self.draining = Some((prev, expected));
+            // Decode one packet of the next track into the buffer.
+            let _ = self.loaded.as_mut().unwrap().decode_step(&mut sink);
+            self.written
+        }
+    }
+
+    #[cfg(any(feature = "ffmpeg", feature = "symphonia"))]
+    #[test]
+    fn test_seek_and_stop_around_gapless_boundary() {
+        let wav_a = temp_wav("gapless-a", 8_820);
+        let wav_b = temp_wav("gapless-b", 44_100);
+        let mut w = TestWorker::new();
+
+        w.cmd(AudioCommand::Load {
+            path: wav_a.0.clone(),
+            autoplay: true,
+        });
+        w.cmd(AudioCommand::SetNextTrack(Some(wav_b.0.clone())));
+        w.decode_eof_and_transition();
+        assert_eq!(w.loaded.as_ref().unwrap().path(), wav_b.0.as_path());
+
+        // Seek BEFORE CPAL crosses the boundary -> must roll back to Track A.
+        w.cmd(AudioCommand::Seek(Duration::ZERO));
+        assert_eq!(w.loaded.as_ref().unwrap().path(), wav_a.0.as_path());
+        assert_eq!(w.next.as_ref().unwrap().path(), wav_b.0.as_path());
+        assert!(w.draining.is_none());
+        assert_eq!(w.status.position_ms(), 0);
+
+        // Track A must still decode cleanly after rollback + seek, and transition again.
+        assert!(w.decode_eof_and_transition() > 0);
+        assert_eq!(w.loaded.as_ref().unwrap().path(), wav_b.0.as_path());
+
+        // Stop BEFORE CPAL crosses -> must roll back to Track A and drop next_track.
+        w.cmd(AudioCommand::Stop);
+        assert_eq!(w.loaded.as_ref().unwrap().path(), wav_a.0.as_path());
+        assert!(w.next.is_none());
+        assert!(w.draining.is_none());
+
+        // Transition again, simulate CPAL crossing the boundary, then seek -> stays on Track B.
+        w.cmd(AudioCommand::SetNextTrack(Some(wav_b.0.clone())));
+        w.decode_eof_and_transition();
+        w.boundaries_crossed.fetch_add(1, Ordering::Release);
+        w.cmd(AudioCommand::Seek(Duration::from_millis(100)));
+        assert_eq!(w.loaded.as_ref().unwrap().path(), wav_b.0.as_path());
+        assert!(w.draining.is_none());
+        assert_eq!(w.status.position_ms(), 100);
     }
 
     #[test]
