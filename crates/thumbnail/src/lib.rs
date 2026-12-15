@@ -1,5 +1,6 @@
 use std::{fmt::Write, fs, path::Path};
 
+use cadence_color::{linear_to_srgb, relative_luminance_linear, srgb_to_linear};
 use image::codecs::jpeg::JpegEncoder;
 use md5::{Digest, Md5};
 use tracing::debug;
@@ -121,6 +122,68 @@ pub fn get_or_create(track_path: &Path, res: Resolution) -> Option<Vec<u8>> {
             }
         }
     }
+}
+
+/// Color and luminance summary of a blurred backdrop image, used to choose
+/// high-contrast foreground text and scrim settings in Now Playing.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct BackdropTone {
+    /// Average sRGB color across the blurred backdrop, each channel in `0.0..=1.0`.
+    pub mean_rgb: [f32; 3],
+    /// Mean WCAG relative luminance (`0.0..=1.0`) across the blurred backdrop.
+    pub mean_luminance: f32,
+    /// 10th-percentile relative luminance (`0.0..=1.0`), representing dark patches.
+    pub dark_luminance: f32,
+    /// 90th-percentile relative luminance (`0.0..=1.0`), representing bright patches.
+    pub bright_luminance: f32,
+}
+
+/// Analyzes the luminance distribution and average color of a blurred backdrop image.
+pub fn analyze_backdrop(image_bytes: &[u8]) -> Option<BackdropTone> {
+    let img = image::load_from_memory(image_bytes).ok()?.to_rgb8();
+    let (width, height) = img.dimensions();
+    if width == 0 || height == 0 {
+        return None;
+    }
+
+    let pixel_count = (width as usize).saturating_mul(height as usize);
+    let mut lums = Vec::with_capacity(pixel_count);
+    let mut r_sum = 0.0_f64;
+    let mut g_sum = 0.0_f64;
+    let mut b_sum = 0.0_f64;
+
+    for pixel in img.pixels() {
+        let [r, g, b] = pixel.0;
+        let rl = srgb_to_linear(f32::from(r) / 255.0);
+        let gl = srgb_to_linear(f32::from(g) / 255.0);
+        let bl = srgb_to_linear(f32::from(b) / 255.0);
+
+        r_sum += f64::from(rl);
+        g_sum += f64::from(gl);
+        b_sum += f64::from(bl);
+
+        let lum = relative_luminance_linear([rl, gl, bl]);
+        lums.push(lum);
+    }
+
+    let n = lums.len();
+    lums.sort_by(f32::total_cmp);
+
+    let mean_luminance = (lums.iter().map(|&l| f64::from(l)).sum::<f64>() / n as f64) as f32;
+    let dark_luminance = lums[(n - 1) * 10 / 100];
+    let bright_luminance = lums[(n - 1) * 90 / 100];
+    let mean_rgb = [
+        linear_to_srgb((r_sum / n as f64) as f32),
+        linear_to_srgb((g_sum / n as f64) as f32),
+        linear_to_srgb((b_sum / n as f64) as f32),
+    ];
+
+    Some(BackdropTone {
+        mean_rgb,
+        mean_luminance,
+        dark_luminance,
+        bright_luminance,
+    })
 }
 
 /// Generates a heavily blurred low-resolution JPEG thumbnail (~1-3 KB)
@@ -312,5 +375,59 @@ mod tests {
         let decoded = image::load_from_memory(&collage_bytes).expect("valid collage image");
         assert_eq!(decoded.width(), Resolution::Low.dim());
         assert_eq!(decoded.height(), Resolution::Low.dim());
+    }
+
+    #[test]
+    fn test_analyze_backdrop_tones() {
+        let encode_jpeg = |img: image::RgbImage| -> Vec<u8> {
+            let mut buf = Vec::new();
+            image::DynamicImage::ImageRgb8(img)
+                .write_with_encoder(JpegEncoder::new_with_quality(&mut buf, 90))
+                .unwrap();
+            buf
+        };
+
+        let white_bytes = encode_jpeg(image::RgbImage::from_pixel(
+            32,
+            32,
+            image::Rgb([255, 255, 255]),
+        ));
+        let white_tone = analyze_backdrop(&white_bytes).expect("white backdrop tone");
+        assert!(
+            white_tone.mean_luminance > 0.85,
+            "expected white mean_luminance > 0.85, got {}",
+            white_tone.mean_luminance
+        );
+
+        let black_bytes = encode_jpeg(image::RgbImage::from_pixel(32, 32, image::Rgb([0, 0, 0])));
+        let black_tone = analyze_backdrop(&black_bytes).expect("black backdrop tone");
+        assert!(
+            black_tone.mean_luminance < 0.05,
+            "expected black mean_luminance < 0.05, got {}",
+            black_tone.mean_luminance
+        );
+
+        let mut split_img = image::RgbImage::new(32, 32);
+        for (x, _y, pixel) in split_img.enumerate_pixels_mut() {
+            *pixel = if x < 16 {
+                image::Rgb([0, 0, 0])
+            } else {
+                image::Rgb([255, 255, 255])
+            };
+        }
+        let split_bytes = encode_jpeg(split_img);
+        let split_tone = analyze_backdrop(&split_bytes).expect("split backdrop tone");
+        assert!(
+            split_tone.dark_luminance < 0.10,
+            "expected split dark_luminance < 0.10, got {}",
+            split_tone.dark_luminance
+        );
+        assert!(
+            split_tone.bright_luminance > 0.80,
+            "expected split bright_luminance > 0.80, got {}",
+            split_tone.bright_luminance
+        );
+
+        assert!(analyze_backdrop(b"not-an-image").is_none());
     }
 }

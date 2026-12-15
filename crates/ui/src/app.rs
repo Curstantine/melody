@@ -36,7 +36,8 @@ use plugin::{ExtensionConfigEntry, ExtensionSnapshot, PlayerAction, PluginManage
 use crate::app::context_menu::ContextMenuState;
 use crate::message::Message;
 use crate::views::{
-    AlbumsView, ArtistsView, LibraryView, NowPlayingView, PlaylistsView, SettingsView,
+    AlbumsView, ArtistsView, BlurredBackdrop, LibraryView, NowPlayingView, PlaylistsView,
+    SettingsView,
 };
 
 /// Album covers resolved per background chunk. Bounds the `IN (...)` lookup
@@ -102,7 +103,7 @@ pub struct App {
     pub(crate) current_track_id: Option<i64>,
     pub(crate) current_cover: Option<image::Handle>,
     pub(crate) current_now_playing_cover: Option<image::Handle>,
-    pub(crate) current_blurred_cover: Option<image::Handle>,
+    pub(crate) current_blurred_cover: Option<BlurredBackdrop>,
     pub(crate) current_tech_info: Option<metadata::AudioTechnicalInfo>,
     pub(crate) is_playing: bool,
     pub(crate) position_ms: u64,

@@ -27,6 +27,7 @@ db.workspace = true
 audio.workspace = true
 plugin.workspace = true
 updater.workspace = true
+cadence-color = { workspace = true, features = ["iced"] }
 cadence-theme.workspace = true
 cadence-font.workspace = true
 layout.workspace = true

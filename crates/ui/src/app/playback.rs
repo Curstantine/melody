@@ -395,6 +395,7 @@ impl App {
                 cover,
                 now_playing_cover,
                 blurred,
+                blurred_tone,
                 tech_info,
                 lyrics,
             } => {
@@ -409,7 +410,10 @@ impl App {
                 } else {
                     None
                 };
-                self.current_blurred_cover = blurred.map(image::Handle::from_bytes);
+                self.current_blurred_cover = blurred.map(|bytes| BlurredBackdrop {
+                    handle: image::Handle::from_bytes(bytes),
+                    tone: blurred_tone,
+                });
                 self.current_tech_info = tech_info;
                 self.now_playing.set_lyrics(lyrics);
                 self.sync_now_playing();
@@ -420,10 +424,14 @@ impl App {
                 track_id,
                 cover,
                 blurred,
+                blurred_tone,
             } => {
                 if self.current_track_id == Some(track_id) && self.active_tab == ViewTab::Lyrics {
                     self.current_now_playing_cover = cover.map(image::Handle::from_bytes);
-                    self.current_blurred_cover = blurred.map(image::Handle::from_bytes);
+                    self.current_blurred_cover = blurred.map(|bytes| BlurredBackdrop {
+                        handle: image::Handle::from_bytes(bytes),
+                        tone: blurred_tone,
+                    });
                 }
                 Task::none()
             }
@@ -764,15 +772,17 @@ impl App {
                 tokio::task::spawn_blocking(move || {
                     let cover = thumbnail::get_or_create(&path, thumbnail::Resolution::High);
                     let blurred = thumbnail::get_or_create_blurred(&path, None);
-                    (cover, blurred)
+                    let blurred_tone = blurred.as_deref().and_then(thumbnail::analyze_backdrop);
+                    (cover, blurred, blurred_tone)
                 })
                 .await
                 .unwrap_or_default()
             },
-            move |(cover, blurred)| Message::NowPlayingCoverLoaded {
+            move |(cover, blurred, blurred_tone)| Message::NowPlayingCoverLoaded {
                 track_id,
                 cover,
                 blurred,
+                blurred_tone,
             },
         )
     }
@@ -801,6 +811,7 @@ impl App {
                     };
 
                     let blurred = thumbnail::get_or_create_blurred(&path, cover.as_deref());
+                    let blurred_tone = blurred.as_deref().and_then(thumbnail::analyze_backdrop);
 
                     let tech_info = metadata::extract_technical_info(&path, duration_ms);
 
@@ -808,17 +819,25 @@ impl App {
                         plugin_manager.fetch_lyrics(&artist, &title, &album, duration_ms)
                     });
 
-                    (cover, now_playing_cover, blurred, tech_info, lyrics)
+                    (
+                        cover,
+                        now_playing_cover,
+                        blurred,
+                        blurred_tone,
+                        tech_info,
+                        lyrics,
+                    )
                 })
                 .await
-                .unwrap_or((None, None, None, None, None))
+                .unwrap_or((None, None, None, None, None, None))
             },
-            move |(cover, now_playing_cover, blurred, tech_info, lyrics)| {
+            move |(cover, now_playing_cover, blurred, blurred_tone, tech_info, lyrics)| {
                 Message::PlaybackAssetsLoaded {
                     track_id,
                     cover,
                     now_playing_cover,
                     blurred,
+                    blurred_tone,
                     tech_info,
                     lyrics,
                 }

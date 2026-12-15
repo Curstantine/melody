@@ -45,6 +45,7 @@ lyrics = { path = "crates/lyrics" }
 media_controls = { path = "crates/media_controls" }
 melody-extension-sdk = { path = "crates/extension-sdk" }
 
+cadence-color = { git = "https://github.com/Curstantine/cadence.git", branch = "master", default-features = false }
 cadence-component = { git = "https://github.com/Curstantine/cadence.git", branch = "master", features = ["serde", "context-menu", "catalog", "player"] }
 cadence-definitions = { git = "https://github.com/Curstantine/cadence.git", branch = "master", features = ["serde", "player"] }
 cadence-font = { git = "https://github.com/Curstantine/cadence.git", branch = "master" }

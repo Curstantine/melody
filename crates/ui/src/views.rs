@@ -10,7 +10,7 @@ pub use albums::AlbumsView;
 pub use artists::ArtistsView;
 pub use cadence_component::{ScrollOffset, collapsible_size};
 pub use library::LibraryView;
-pub use now_playing::NowPlayingView;
+pub use now_playing::{BlurredBackdrop, NowPlayingView};
 pub use playlists::PlaylistsView;
 pub use settings::SettingsView;
 pub use status_bar::{StatusBar, StatusBarContext};

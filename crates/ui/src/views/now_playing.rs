@@ -18,6 +18,119 @@ const COVER_ART_GAP: f32 = 16.0;
 const INFO_BOX_RESERVED_HEIGHT: f32 = 360.0;
 const MIN_COVER_SIZE: f32 = 120.0;
 const INFO_BOX_SCROLL_THRESHOLD: f32 = 420.0;
+const LIGHT_BACKDROP_THRESHOLD: f32 = 0.42;
+
+/// Blurred album cover handle paired with its pre-analyzed luminance summary.
+#[derive(Clone)]
+pub struct BlurredBackdrop {
+    pub handle: image::Handle,
+    pub tone: Option<thumbnail::BackdropTone>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+struct LyricsPalette {
+    active: iced::Color,
+    text: iced::Color,
+    muted: iced::Color,
+    hover_bg: Option<iced::Color>,
+    scrim: iced::Color,
+}
+
+fn resolve_lyrics_palette(
+    theme_cfg: &ThemeConfig,
+    backdrop: Option<&BlurredBackdrop>,
+) -> LyricsPalette {
+    let Some(backdrop) = backdrop else {
+        return LyricsPalette {
+            active: theme_cfg.primary,
+            text: theme_cfg.text,
+            muted: theme_cfg.text_muted,
+            hover_bg: None,
+            scrim: iced::Color::TRANSPARENT,
+        };
+    };
+
+    let tone = backdrop.tone.unwrap_or(thumbnail::BackdropTone {
+        mean_rgb: [0.15; 3],
+        mean_luminance: 0.02,
+        dark_luminance: 0.01,
+        bright_luminance: 0.05,
+    });
+
+    if tone.mean_luminance >= LIGHT_BACKDROP_THRESHOLD {
+        let scrim_alpha = if tone.dark_luminance < 0.55 {
+            (0.55 - tone.dark_luminance) / (1.0 - tone.dark_luminance).max(0.001)
+        } else {
+            0.0
+        }
+        .clamp(0.42, 0.72);
+        let scrim = iced::Color::from_rgba(1.0, 1.0, 1.0, scrim_alpha);
+        let eff_mean = scrim_alpha + (1.0 - scrim_alpha) * tone.mean_luminance;
+        let eff_worst = scrim_alpha + (1.0 - scrim_alpha) * tone.dark_luminance;
+
+        let passes = |c: iced::Color, min_mean: f32, min_worst: f32| {
+            cadence_color::effective_fg_luminance(c, eff_worst) < eff_worst
+                && cadence_color::effective_contrast(c, eff_mean) >= min_mean
+                && cadence_color::effective_contrast(c, eff_worst) >= min_worst
+        };
+
+        LyricsPalette {
+            active: if passes(theme_cfg.primary, 5.0, 4.5) {
+                theme_cfg.primary
+            } else {
+                iced::Color::from_rgb(0.07, 0.07, 0.07)
+            },
+            text: if passes(theme_cfg.text, 7.0, 4.5) {
+                theme_cfg.text
+            } else {
+                iced::Color::from_rgb(0.10, 0.10, 0.10)
+            },
+            muted: if passes(theme_cfg.text_muted, 4.5, 4.0) {
+                theme_cfg.text_muted
+            } else {
+                iced::Color::from_rgba(0.0, 0.0, 0.0, 0.84)
+            },
+            hover_bg: Some(iced::Color::from_rgba(0.0, 0.0, 0.0, 0.08)),
+            scrim,
+        }
+    } else {
+        let scrim_alpha = if tone.bright_luminance > 0.12 {
+            1.0 - (0.12 / tone.bright_luminance)
+        } else {
+            0.0
+        }
+        .clamp(0.55, 0.84);
+        let scrim = iced::Color::from_rgba(0.0, 0.0, 0.0, scrim_alpha);
+        let eff_mean = (1.0 - scrim_alpha) * tone.mean_luminance;
+        let eff_worst = (1.0 - scrim_alpha) * tone.bright_luminance;
+
+        let passes = |c: iced::Color, min_mean: f32, min_worst: f32| {
+            cadence_color::effective_fg_luminance(c, eff_worst) > eff_worst
+                && cadence_color::effective_contrast(c, eff_mean) >= min_mean
+                && cadence_color::effective_contrast(c, eff_worst) >= min_worst
+        };
+
+        LyricsPalette {
+            active: if passes(theme_cfg.primary, 5.0, 4.5) {
+                theme_cfg.primary
+            } else {
+                iced::Color::WHITE
+            },
+            text: if passes(theme_cfg.text, 7.0, 4.5) {
+                theme_cfg.text
+            } else {
+                iced::Color::from_rgb(0.95, 0.95, 0.95)
+            },
+            muted: if passes(theme_cfg.text_muted, 4.5, 4.0) {
+                theme_cfg.text_muted
+            } else {
+                iced::Color::from_rgba(1.0, 1.0, 1.0, 0.72)
+            },
+            hover_bg: Some(iced::Color::from_rgba(1.0, 1.0, 1.0, 0.10)),
+            scrim,
+        }
+    }
+}
 
 /// Pre-rendered display strings so Now Playing rendering performs no string allocations per frame.
 #[derive(Debug, Default, Clone)]
@@ -180,13 +293,15 @@ impl NowPlayingView {
         fonts: &'a FontConfig,
         current_track: Option<&'a Track>,
         current_cover: Option<&'a image::Handle>,
-        blurred_cover: Option<&'a image::Handle>,
+        blurred_cover: Option<&'a BlurredBackdrop>,
         next_track: Option<&'a TrackRow>,
         repeat_mode: RepeatMode,
         is_shuffle: bool,
         position_ms: u64,
         _tech_info: Option<&'a AudioTechnicalInfo>,
     ) -> Element<'a, Message> {
+        let palette = resolve_lyrics_palette(theme_cfg, blurred_cover);
+
         let content: Element<'a, Message> = match current_track {
             Some(track) => {
                 let ui_font = fonts.ui.font();
@@ -211,16 +326,16 @@ impl NowPlayingView {
                                 line.text.as_str()
                             };
                             let line_color = if is_active {
-                                theme_cfg.primary
+                                palette.active
                             } else {
-                                theme_cfg.text_muted
+                                palette.muted
                             };
                             let line_size = if is_active {
                                 active_size
                             } else {
                                 inactive_size
                             };
-                            let lyric_btn = button(
+                            let btn = button(
                                 text(fonts.ui.font().family, display_text)
                                     .size(line_size)
                                     .color(line_color)
@@ -228,15 +343,43 @@ impl NowPlayingView {
                             )
                             .on_press(Message::SeekToMs(line.time_ms))
                             .padding([2, 4])
-                            .width(Length::Fill)
-                            .style(styles::ghost_button(theme_cfg, false));
+                            .width(Length::Fill);
+
+                            let lyric_btn = if let Some(hover_bg) = palette.hover_bg {
+                                btn.style(move |_, status| {
+                                    let background = match status {
+                                        iced::widget::button::Status::Hovered => {
+                                            Some(iced::Background::Color(hover_bg))
+                                        }
+                                        iced::widget::button::Status::Pressed => {
+                                            Some(iced::Background::Color(iced::Color {
+                                                a: (hover_bg.a * 1.5).clamp(0.0, 1.0),
+                                                ..hover_bg
+                                            }))
+                                        }
+                                        iced::widget::button::Status::Active
+                                        | iced::widget::button::Status::Disabled => None,
+                                    };
+                                    iced::widget::button::Style {
+                                        background,
+                                        ..Default::default()
+                                    }
+                                })
+                            } else {
+                                let ghost = styles::ghost_button(theme_cfg, false);
+                                btn.style(move |theme, status| {
+                                    let mut style = ghost(theme, status);
+                                    style.border.radius = 0.0.into();
+                                    style
+                                })
+                            };
                             col = col.push(lyric_btn);
                         }
                         col.boxed()
                     }
                     Some(ParsedLyrics::Plain(lyr)) => text(fonts.ui.font().family, lyr)
                         .size(base_size)
-                        .color(theme_cfg.text)
+                        .color(palette.text)
                         .font(lyrics_font)
                         .selectable(true)
                         .boxed(),
@@ -244,7 +387,7 @@ impl NowPlayingView {
                         if let Some(ref lyr) = self.current_lyrics {
                             text(fonts.ui.font().family, lyr)
                                 .size(base_size)
-                                .color(theme_cfg.text)
+                                .color(palette.text)
                                 .font(lyrics_font)
                                 .selectable(true)
                                 .boxed()
@@ -252,14 +395,14 @@ impl NowPlayingView {
                             column![
                                 text(ui_font, "No lyrics found for this track.")
                                     .size(ui_font.px(14.0))
-                                    .color(theme_cfg.text),
+                                    .color(palette.text),
                                 Space::new().height(4),
                                 text(
                                     ui_font,
                                     "Place a .lrc file in the same directory or embed lyrics in the audio file."
                                 )
                                 .size(ui_font.px(12.0))
-                                .color(theme_cfg.text_muted),
+                                .color(palette.muted),
                             ]
                             .boxed()
                         }
@@ -566,23 +709,21 @@ impl NowPlayingView {
         let foreground = container(content).width(Length::Fill).height(Length::Fill);
 
         match blurred_cover {
-            Some(handle) => {
-                let bg_img = image(handle.clone())
+            Some(backdrop) => {
+                let bg_img = image(backdrop.handle.clone())
                     .width(Length::Fill)
                     .height(Length::Fill)
                     .content_fit(ContentFit::Cover);
 
-                let dark_tint = container("")
+                let scrim_overlay = container("")
                     .width(Length::Fill)
                     .height(Length::Fill)
                     .style(move |_| container::Style {
-                        background: Some(iced::Background::Color(iced::Color::from_rgba(
-                            0.0, 0.0, 0.0, 0.65,
-                        ))),
+                        background: Some(iced::Background::Color(palette.scrim)),
                         ..Default::default()
                     });
 
-                stack![bg_img, dark_tint, foreground]
+                stack![bg_img, scrim_overlay, foreground]
                     .width(Length::Fill)
                     .height(Length::Fill)
                     .boxed()
@@ -733,5 +874,139 @@ mod tests {
             5_000,
             Some(&tech_info),
         );
+    }
+
+    fn backdrop_with_tone(tone: thumbnail::BackdropTone) -> BlurredBackdrop {
+        BlurredBackdrop {
+            handle: image::Handle::from_bytes(Vec::new()),
+            tone: Some(tone),
+        }
+    }
+
+    #[test]
+    fn test_lyrics_palette_without_backdrop_preserves_theme() {
+        let theme_cfg = ThemeConfig::default();
+        let palette = resolve_lyrics_palette(&theme_cfg, None);
+        assert_eq!(palette.active, theme_cfg.primary);
+        assert_eq!(palette.text, theme_cfg.text);
+        assert_eq!(palette.muted, theme_cfg.text_muted);
+        assert_eq!(palette.hover_bg, None);
+    }
+
+    #[test]
+    fn test_lyrics_palette_light_theme_on_dark_backdrop() {
+        let theme_cfg = ThemeConfig {
+            primary: iced::Color::from_rgb8(0x16, 0x16, 0x16),
+            text: iced::Color::from_rgb8(0x1a, 0x1a, 0x1a),
+            text_muted: iced::Color::from_rgb8(0x71, 0x71, 0x71),
+            ..Default::default()
+        };
+
+        let backdrop = backdrop_with_tone(thumbnail::BackdropTone {
+            mean_rgb: [0.05, 0.05, 0.08],
+            mean_luminance: 0.02,
+            dark_luminance: 0.01,
+            bright_luminance: 0.05,
+        });
+
+        let palette = resolve_lyrics_palette(&theme_cfg, Some(&backdrop));
+        assert_eq!(palette.scrim.r, 0.0);
+        assert_eq!(palette.scrim.g, 0.0);
+        assert_eq!(palette.scrim.b, 0.0);
+        assert!(palette.hover_bg.is_some());
+
+        let eff_mean = (1.0 - palette.scrim.a) * 0.02;
+        assert!(cadence_color::effective_contrast(palette.active, eff_mean) >= 4.5);
+        assert!(cadence_color::effective_contrast(palette.text, eff_mean) >= 4.5);
+        assert!(cadence_color::effective_contrast(palette.muted, eff_mean) >= 4.0);
+    }
+
+    #[test]
+    fn test_lyrics_palette_dark_theme_on_bright_backdrop() {
+        let theme_cfg = ThemeConfig {
+            primary: iced::Color::from_rgb8(0xff, 0xff, 0xff),
+            text: iced::Color::from_rgb8(0xf0, 0xf0, 0xf0),
+            text_muted: iced::Color::from_rgb8(0x78, 0x78, 0x78),
+            ..Default::default()
+        };
+
+        let backdrop = backdrop_with_tone(thumbnail::BackdropTone {
+            mean_rgb: [0.95, 0.95, 0.95],
+            mean_luminance: 0.88,
+            dark_luminance: 0.78,
+            bright_luminance: 0.95,
+        });
+
+        let palette = resolve_lyrics_palette(&theme_cfg, Some(&backdrop));
+        assert_eq!(palette.scrim.r, 1.0);
+        assert_eq!(palette.scrim.g, 1.0);
+        assert_eq!(palette.scrim.b, 1.0);
+        assert!(palette.hover_bg.is_some());
+
+        let eff_mean = palette.scrim.a + (1.0 - palette.scrim.a) * 0.88;
+        assert!(cadence_color::effective_contrast(palette.active, eff_mean) >= 4.5);
+        assert!(cadence_color::effective_contrast(palette.text, eff_mean) >= 4.5);
+        assert!(cadence_color::effective_contrast(palette.muted, eff_mean) >= 4.0);
+    }
+
+    #[test]
+    fn test_lyrics_palette_colored_primary_clash_and_pass() {
+        let theme_cfg = ThemeConfig {
+            primary: iced::Color::from_rgb8(0xfc, 0x5d, 0x7c),
+            ..Default::default()
+        };
+
+        // On a mid-bright backdrop, #fc5d7c clashes and falls back to dark ink.
+        let bright_backdrop = backdrop_with_tone(thumbnail::BackdropTone {
+            mean_rgb: [0.75, 0.75, 0.75],
+            mean_luminance: 0.55,
+            dark_luminance: 0.45,
+            bright_luminance: 0.70,
+        });
+        let bright_palette = resolve_lyrics_palette(&theme_cfg, Some(&bright_backdrop));
+        assert_ne!(bright_palette.active, theme_cfg.primary);
+        let eff_mean = bright_palette.scrim.a + (1.0 - bright_palette.scrim.a) * 0.55;
+        assert!(cadence_color::effective_contrast(bright_palette.active, eff_mean) >= 4.5);
+
+        // On a pitch-black backdrop, #fc5d7c has strong contrast and is preserved.
+        let dark_backdrop = backdrop_with_tone(thumbnail::BackdropTone {
+            mean_rgb: [0.02, 0.02, 0.02],
+            mean_luminance: 0.005,
+            dark_luminance: 0.002,
+            bright_luminance: 0.02,
+        });
+        let dark_palette = resolve_lyrics_palette(&theme_cfg, Some(&dark_backdrop));
+        assert_eq!(dark_palette.active, theme_cfg.primary);
+    }
+
+    #[test]
+    fn test_lyrics_palette_split_contrast_backdrop() {
+        let theme_cfg = ThemeConfig::default();
+
+        // Dark-leaning split backdrop
+        let dark_split = backdrop_with_tone(thumbnail::BackdropTone {
+            mean_rgb: [0.45, 0.45, 0.45],
+            mean_luminance: 0.38,
+            dark_luminance: 0.01,
+            bright_luminance: 0.90,
+        });
+        let dark_palette = resolve_lyrics_palette(&theme_cfg, Some(&dark_split));
+        let dark_worst = (1.0 - dark_palette.scrim.a) * 0.90;
+        assert!(cadence_color::effective_contrast(dark_palette.active, dark_worst) >= 4.5);
+        assert!(cadence_color::effective_contrast(dark_palette.text, dark_worst) >= 4.5);
+        assert!(cadence_color::effective_contrast(dark_palette.muted, dark_worst) >= 4.0);
+
+        // Light-leaning split backdrop
+        let light_split = backdrop_with_tone(thumbnail::BackdropTone {
+            mean_rgb: [0.65, 0.65, 0.65],
+            mean_luminance: 0.48,
+            dark_luminance: 0.01,
+            bright_luminance: 0.90,
+        });
+        let light_palette = resolve_lyrics_palette(&theme_cfg, Some(&light_split));
+        let light_worst = light_palette.scrim.a + (1.0 - light_palette.scrim.a) * 0.01;
+        assert!(cadence_color::effective_contrast(light_palette.active, light_worst) >= 4.5);
+        assert!(cadence_color::effective_contrast(light_palette.text, light_worst) >= 4.5);
+        assert!(cadence_color::effective_contrast(light_palette.muted, light_worst) >= 4.0);
     }
 }

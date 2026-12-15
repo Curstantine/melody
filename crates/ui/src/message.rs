@@ -10,7 +10,7 @@ use model::{
     PlaylistSummary, SortField, Track, TrackFilter, TrackRow,
 };
 use playlist::PlaylistResolution;
-use thumbnail::CacheStats;
+use thumbnail::{BackdropTone, CacheStats};
 
 use crate::app::context_menu::{ContextMenuAction, TrackMenuContext};
 
@@ -313,6 +313,7 @@ pub enum Message {
         cover: Option<Vec<u8>>,
         now_playing_cover: Option<Vec<u8>>,
         blurred: Option<Vec<u8>>,
+        blurred_tone: Option<BackdropTone>,
         tech_info: Option<AudioTechnicalInfo>,
         lyrics: Option<String>,
     },
@@ -320,6 +321,7 @@ pub enum Message {
         track_id: i64,
         cover: Option<Vec<u8>>,
         blurred: Option<Vec<u8>>,
+        blurred_tone: Option<BackdropTone>,
     },
     StorageStatsLoaded(CacheStats, u64, db::LibraryCounts),
 
@@ -790,6 +792,7 @@ impl std::fmt::Debug for Message {
                 cover,
                 now_playing_cover,
                 blurred,
+                blurred_tone,
                 tech_info,
                 lyrics,
             } => f
@@ -798,6 +801,7 @@ impl std::fmt::Debug for Message {
                 .field("cover_len", &bytes_len(cover))
                 .field("now_playing_cover_len", &bytes_len(now_playing_cover))
                 .field("blurred_len", &bytes_len(blurred))
+                .field("blurred_tone", blurred_tone)
                 .field("has_tech_info", &tech_info.is_some())
                 .field("lyrics_len", &lyrics.as_ref().map(String::len))
                 .finish(),
@@ -805,11 +809,13 @@ impl std::fmt::Debug for Message {
                 track_id,
                 cover,
                 blurred,
+                blurred_tone,
             } => f
                 .debug_struct("NowPlayingCoverLoaded")
                 .field("track_id", track_id)
                 .field("cover_len", &bytes_len(cover))
                 .field("blurred_len", &bytes_len(blurred))
+                .field("blurred_tone", blurred_tone)
                 .finish(),
             Self::StorageStatsLoaded(stats, size, counts) => f
                 .debug_tuple("StorageStatsLoaded")
