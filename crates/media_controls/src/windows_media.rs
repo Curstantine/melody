@@ -315,7 +315,7 @@ mod win {
                         let cur_pos = inner.position_ms.load(Ordering::Relaxed);
                         cached_position_ms = cur_pos;
                         let span = TimeSpan {
-                            Duration: (cur_pos as i64) * 10_000,
+                            duration: (cur_pos as i64) * 10_000,
                         };
                         let _ = state.timeline.SetPosition(span);
                         let _ = state.controls.UpdateTimelineProperties(&state.timeline);
@@ -335,7 +335,7 @@ mod win {
                     cached_position_ms = position_ms;
                     if let Some(ref mut state) = smtc_state {
                         let span = TimeSpan {
-                            Duration: (position_ms as i64) * 10_000,
+                            duration: (position_ms as i64) * 10_000,
                         };
                         let _ = state.timeline.SetPosition(span);
                         let _ = state.controls.UpdateTimelineProperties(&state.timeline);
@@ -437,7 +437,7 @@ mod win {
             move |_, args: windows::core::Ref<'_, PlaybackPositionChangeRequestedEventArgs>| {
                 let args = args.ok()?;
                 let pos = args.RequestedPlaybackPosition()?;
-                let nanos = (pos.Duration.max(0) as u64) * 100;
+                let nanos = (pos.duration.max(0) as u64) * 100;
                 let _ = action_tx.send(PlayerAction::SetPosition(Duration::from_nanos(nanos)));
                 Ok(())
             }
@@ -517,10 +517,10 @@ mod win {
 
         // Update Timeline
         let duration_span = TimeSpan {
-            Duration: (track.duration_ms as i64) * 10_000,
+            duration: (track.duration_ms as i64) * 10_000,
         };
         let position_span = TimeSpan {
-            Duration: (position_ms as i64) * 10_000,
+            duration: (position_ms as i64) * 10_000,
         };
         let _ = state.timeline.SetStartTime(TimeSpan::default());
         let _ = state.timeline.SetMinSeekTime(TimeSpan::default());
