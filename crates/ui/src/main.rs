@@ -47,6 +47,18 @@ fn main() -> iced::Result {
         }
     };
 
+    let _single_instance = match cadence_window::single_instance::acquire(path::app_name()) {
+        cadence_window::single_instance::AcquireOutcome::Primary { guard, activations } => {
+            cadence_window::single_instance::install_activation_receiver(activations);
+            Some(guard)
+        }
+        cadence_window::single_instance::AcquireOutcome::Secondary => {
+            info!("Another instance of Melody is already running; activated existing window");
+            return Ok(());
+        }
+        cadence_window::single_instance::AcquireOutcome::Unavailable => None,
+    };
+
     let state = AppState::load();
     let config = AppConfig::load();
     let app_config = config.clone();

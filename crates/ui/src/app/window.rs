@@ -261,9 +261,11 @@ impl App {
                 ));
 
                 if self.is_maximized {
-                    tasks.push(iced::window::maximize(id, true));
+                    tasks
+                        .push(iced::window::maximize(id, true).chain(iced::window::gain_focus(id)));
                 } else {
                     tasks.push(iced::window::is_maximized(id).map(Message::WindowMaximizedChanged));
+                    tasks.push(iced::window::gain_focus(id));
                 }
 
                 #[cfg(target_os = "windows")]
@@ -346,6 +348,8 @@ impl App {
                     iced::exit()
                 }
             },
+
+            Message::ActivateWindow => self.open_or_focus_window_task(),
 
             _ => unreachable!("routed in App::update"),
         }
@@ -464,10 +468,7 @@ impl App {
 
     pub(crate) fn open_or_focus_window_task(&mut self) -> Task<Message> {
         if let Some(id) = self.main_window_id {
-            Task::batch([
-                iced::window::minimize(id, false),
-                iced::window::gain_focus(id),
-            ])
+            iced::window::minimize(id, false).chain(iced::window::gain_focus(id))
         } else {
             let cfg = self.to_config();
             let (id, task) = iced::window::open(crate::build_window_settings(

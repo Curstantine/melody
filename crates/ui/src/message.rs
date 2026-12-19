@@ -99,6 +99,7 @@ pub enum Message {
     ToggleCustomTitlebar(bool),
     ToggleMinimizeToTray(bool),
     TrayAction(crate::tray::TrayAction),
+    ActivateWindow,
     CancelDuplicatePrompt,
     ConfirmDuplicatePrompt,
     EscapePressed,
@@ -447,6 +448,7 @@ impl std::fmt::Debug for Message {
                 .field(enabled)
                 .finish(),
             Self::TrayAction(action) => f.debug_tuple("TrayAction").field(action).finish(),
+            Self::ActivateWindow => write!(f, "ActivateWindow"),
             Self::CancelDuplicatePrompt => write!(f, "CancelDuplicatePrompt"),
             Self::ConfirmDuplicatePrompt => write!(f, "ConfirmDuplicatePrompt"),
             Self::EscapePressed => write!(f, "EscapePressed"),

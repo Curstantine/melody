@@ -492,6 +492,10 @@ impl App {
         }
 
         subscriptions.push(iced::event::listen_with(handle_cursor_and_window_event));
+        subscriptions.push(
+            cadence_window::single_instance::activation_subscription()
+                .map(|()| Message::ActivateWindow),
+        );
 
         if self.context_menu.is_some() || self.duplicate_prompt.is_some() {
             subscriptions.push(iced::event::listen_with(handle_escape_key));
@@ -547,7 +551,8 @@ impl App {
             | Message::WindowShowSystemMenu
             | Message::ToggleCustomTitlebar(_)
             | Message::ToggleMinimizeToTray(_)
-            | Message::TrayAction(_) => self.handle_window_message(message),
+            | Message::TrayAction(_)
+            | Message::ActivateWindow => self.handle_window_message(message),
 
             Message::SearchInputChanged(_)
             | Message::SearchDebounced(_)
