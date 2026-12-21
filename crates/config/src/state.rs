@@ -3,7 +3,7 @@ use std::{fs, path::Path};
 use serde::{Deserialize, Serialize};
 use tracing::{error, info};
 
-use cadence_definitions::{RepeatMode, ViewMode};
+use cadence_definitions::{RepeatMode, SortDirection, ViewMode};
 
 use model::{AlbumSortField, ArtistSortField, PlaylistSortField};
 
@@ -52,9 +52,15 @@ pub struct AppState {
     #[serde(default)]
     pub album_sort_field: AlbumSortField,
     #[serde(default)]
+    pub album_sort_dir: SortDirection,
+    #[serde(default)]
     pub artist_sort_field: ArtistSortField,
     #[serde(default)]
+    pub artist_sort_dir: SortDirection,
+    #[serde(default)]
     pub playlist_sort_field: PlaylistSortField,
+    #[serde(default)]
+    pub playlist_sort_dir: SortDirection,
 
     #[serde(default = "default_width")]
     pub window_width: f32,
@@ -79,8 +85,11 @@ impl Default for AppState {
             artists_view_mode: ViewMode::Tile,
             playlists_view_mode: ViewMode::List,
             album_sort_field: AlbumSortField::Title,
+            album_sort_dir: SortDirection::Ascending,
             artist_sort_field: ArtistSortField::Artist,
+            artist_sort_dir: SortDirection::Ascending,
             playlist_sort_field: PlaylistSortField::Name,
+            playlist_sort_dir: SortDirection::Ascending,
             window_width: default_width(),
             window_height: default_height(),
             queue_id: None,

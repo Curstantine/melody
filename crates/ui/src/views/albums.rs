@@ -120,12 +120,18 @@ pub struct AlbumsView {
 impl AlbumsView {
     #[cfg(test)]
     pub fn new(view_mode: ViewMode, sort_field: AlbumSortField) -> Self {
-        Self::with_tile_width(view_mode, sort_field, DEFAULT_ALBUM_TILE_WIDTH)
+        Self::with_tile_width(
+            view_mode,
+            sort_field,
+            SortDirection::Ascending,
+            DEFAULT_ALBUM_TILE_WIDTH,
+        )
     }
 
     pub fn with_tile_width(
         view_mode: ViewMode,
         sort_field: AlbumSortField,
+        sort_dir: SortDirection,
         tile_width: u32,
     ) -> Self {
         let mut view = Self {
@@ -136,7 +142,7 @@ impl AlbumsView {
             cover_lru: HashMap::new(),
             lru_clock: 0,
             sort_field,
-            sort_dir: SortDirection::Ascending,
+            sort_dir,
             window_start: 0,
             window_end: 0,
             columns: DEFAULT_COLUMNS,

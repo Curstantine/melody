@@ -211,15 +211,21 @@ impl App {
         let albums = AlbumsView::with_tile_width(
             state.albums_view_mode,
             state.album_sort_field,
+            state.album_sort_dir,
             config.album_tile_width,
         );
         let artists = ArtistsView::with_tile_width(
             state.artists_view_mode,
             state.artist_sort_field,
+            state.artist_sort_dir,
             config.artist_tile_width,
         );
         let now_playing = NowPlayingView::new();
-        let playlists = PlaylistsView::new(state.playlists_view_mode, state.playlist_sort_field);
+        let playlists = PlaylistsView::new(
+            state.playlists_view_mode,
+            state.playlist_sort_field,
+            state.playlist_sort_dir,
+        );
         let settings = SettingsView::new(state.settings_tab, Vec::new());
         let mut player_bar = PlayerBar::new();
         player_bar.update_volume(state.volume);

@@ -17,7 +17,7 @@ mod tests {
     use std::collections::BTreeMap;
     use std::path::PathBuf;
 
-    use cadence_definitions::{RepeatMode, ViewMode};
+    use cadence_definitions::{RepeatMode, SortDirection, ViewMode};
 
     use super::*;
     use crate::config::sanitize_tab_order;
@@ -188,8 +188,11 @@ mod tests {
         assert_eq!(st.artists_view_mode, ViewMode::Tile);
         assert_eq!(st.playlists_view_mode, ViewMode::List);
         assert_eq!(st.album_sort_field, AlbumSortField::Title);
+        assert_eq!(st.album_sort_dir, SortDirection::Ascending);
         assert_eq!(st.artist_sort_field, ArtistSortField::Artist);
+        assert_eq!(st.artist_sort_dir, SortDirection::Ascending);
         assert_eq!(st.playlist_sort_field, PlaylistSortField::Name);
+        assert_eq!(st.playlist_sort_dir, SortDirection::Ascending);
         assert_eq!(st.window_width, WINDOW_MIN_WIDTH);
         assert_eq!(st.window_height, WINDOW_MIN_HEIGHT);
         assert_eq!(st.queue_id, None);
@@ -208,8 +211,11 @@ mod tests {
             artists_view_mode: ViewMode::List,
             playlists_view_mode: ViewMode::Tile,
             album_sort_field: AlbumSortField::Artist,
+            album_sort_dir: SortDirection::Descending,
             artist_sort_field: ArtistSortField::TrackCount,
+            artist_sort_dir: SortDirection::Descending,
             playlist_sort_field: PlaylistSortField::TrackCount,
+            playlist_sort_dir: SortDirection::Descending,
             window_width: 1280.0,
             window_height: 800.0,
             queue_id: Some(12),
@@ -247,5 +253,8 @@ window_height = 900.0
             toml::from_str(toml).expect("Failed to parse state with width and height");
         assert_eq!(state.window_width, 1440.0);
         assert_eq!(state.window_height, 900.0);
+        assert_eq!(state.album_sort_dir, SortDirection::Ascending);
+        assert_eq!(state.artist_sort_dir, SortDirection::Ascending);
+        assert_eq!(state.playlist_sort_dir, SortDirection::Ascending);
     }
 }

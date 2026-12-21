@@ -108,12 +108,16 @@ pub struct PlaylistsView {
 }
 
 impl PlaylistsView {
-    pub fn new(view_mode: ViewMode, sort_field: PlaylistSortField) -> Self {
+    pub fn new(
+        view_mode: ViewMode,
+        sort_field: PlaylistSortField,
+        sort_dir: SortDirection,
+    ) -> Self {
         Self {
             section: PlaylistSection::Playlists,
             view_mode,
             sort_field,
-            sort_dir: SortDirection::Ascending,
+            sort_dir,
             playlists: Vec::new(),
             playlist_covers: HashMap::new(),
             selected_id: None,
@@ -467,7 +471,11 @@ mod tests {
     }
 
     fn detail_view() -> PlaylistsView {
-        let mut view = PlaylistsView::new(ViewMode::List, PlaylistSortField::Name);
+        let mut view = PlaylistsView::new(
+            ViewMode::List,
+            PlaylistSortField::Name,
+            SortDirection::Ascending,
+        );
         view.set_detail(
             7,
             "Mixtape".to_string(),
@@ -544,7 +552,11 @@ mod tests {
         let tx = temp_music.join("x.flac");
         let t3 = temp_music.join("3.flac");
 
-        let mut view = PlaylistsView::new(ViewMode::List, PlaylistSortField::Name);
+        let mut view = PlaylistsView::new(
+            ViewMode::List,
+            PlaylistSortField::Name,
+            SortDirection::Ascending,
+        );
         view.set_detail(
             7,
             "Mixtape".to_string(),
@@ -695,7 +707,11 @@ mod tests {
 
     #[test]
     fn test_playlists_scroll_state_tracks() {
-        let mut view = PlaylistsView::new(ViewMode::List, PlaylistSortField::Name);
+        let mut view = PlaylistsView::new(
+            ViewMode::List,
+            PlaylistSortField::Name,
+            SortDirection::Ascending,
+        );
         assert_eq!(view.last_playlists_scroll.get(), 0.0);
         assert_eq!(view.last_detail_scroll.get(), 0.0);
         assert_eq!(view.last_queue_scroll.get(), 0.0);
