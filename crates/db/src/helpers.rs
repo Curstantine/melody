@@ -43,9 +43,27 @@ pub(crate) fn sort_order_clause(sort_field: SortField, sort_dir: SortDirection) 
     }
 }
 
-/// Builds a `WHERE ...` clause from a [`TrackFilter`], pushing bound values in
-/// placeholder order. Returns an empty string when no filtering is needed.
+/// Controls which columns free-text and scoped fields in [`TrackFilter`] apply to.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum FilterScope {
+    Tracks,
+    Albums,
+    Artists,
+}
+
+/// Builds a `WHERE ...` clause from a [`TrackFilter`] for track queries, pushing
+/// bound values in placeholder order. Returns an empty string when no filtering is needed.
 pub(crate) fn filter_clause(filter: Option<&TrackFilter>, binds: &mut Vec<turso::Value>) -> String {
+    filter_clause_scoped(filter, FilterScope::Tracks, binds)
+}
+
+/// Builds a `WHERE ...` clause from a [`TrackFilter`] tailored to `scope`, pushing
+/// bound values in placeholder order. Returns an empty string when no filtering is needed.
+pub(crate) fn filter_clause_scoped(
+    filter: Option<&TrackFilter>,
+    scope: FilterScope,
+    binds: &mut Vec<turso::Value>,
+) -> String {
     let Some(filter) = filter.filter(|f| !f.is_empty()) else {
         return String::new();
     };
@@ -53,13 +71,29 @@ pub(crate) fn filter_clause(filter: Option<&TrackFilter>, binds: &mut Vec<turso:
     let mut clauses: Vec<String> = Vec::new();
 
     for term in &filter.text {
-        clauses.push("(title LIKE ? OR artist LIKE ? OR album LIKE ?)".to_string());
         let pattern = format!("%{}%", term);
-        binds.push(turso::Value::from(pattern.clone()));
-        binds.push(turso::Value::from(pattern.clone()));
-        binds.push(turso::Value::from(pattern));
+        match scope {
+            FilterScope::Tracks => {
+                clauses.push("(title LIKE ? OR artist LIKE ? OR album LIKE ?)".to_string());
+                binds.push(turso::Value::from(pattern.clone()));
+                binds.push(turso::Value::from(pattern.clone()));
+                binds.push(turso::Value::from(pattern));
+            }
+            FilterScope::Albums => {
+                clauses.push("(album LIKE ? OR artist LIKE ? OR album_artist LIKE ?)".to_string());
+                binds.push(turso::Value::from(pattern.clone()));
+                binds.push(turso::Value::from(pattern.clone()));
+                binds.push(turso::Value::from(pattern));
+            }
+            FilterScope::Artists => {
+                clauses.push("artist LIKE ?".to_string());
+                binds.push(turso::Value::from(pattern));
+            }
+        }
     }
-    if let Some(value) = &filter.title {
+    if scope == FilterScope::Tracks
+        && let Some(value) = &filter.title
+    {
         clauses.push("title LIKE ?".to_string());
         binds.push(turso::Value::from(format!("%{}%", value)));
     }
@@ -91,11 +125,15 @@ pub(crate) fn filter_clause(filter: Option<&TrackFilter>, binds: &mut Vec<turso:
         clauses.push("label = ?".to_string());
         binds.push(turso::Value::from(value.clone()));
     }
-    if let Some(track_num) = filter.track_num {
+    if scope == FilterScope::Tracks
+        && let Some(track_num) = filter.track_num
+    {
         clauses.push("track_num = CAST(? AS INTEGER)".to_string());
         binds.push(turso::Value::from(track_num.to_string()));
     }
-    if let Some(disc_num) = filter.disc_num {
+    if scope == FilterScope::Tracks
+        && let Some(disc_num) = filter.disc_num
+    {
         clauses.push("disc_num = CAST(? AS INTEGER)".to_string());
         binds.push(turso::Value::from(disc_num.to_string()));
     }

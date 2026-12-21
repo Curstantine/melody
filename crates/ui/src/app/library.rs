@@ -48,6 +48,48 @@ impl App {
                 }
             }
 
+            Message::AlbumSearchInputChanged(query) => {
+                self.albums.set_search_query(query);
+                self.album_search_seq = self.album_search_seq.wrapping_add(1);
+                let seq = self.album_search_seq;
+                Task::perform(
+                    async move {
+                        tokio::time::sleep(Duration::from_millis(250)).await;
+                        seq
+                    },
+                    Message::AlbumSearchDebounced,
+                )
+            }
+
+            Message::AlbumSearchDebounced(seq) => {
+                if seq == self.album_search_seq {
+                    self.reload_albums_task()
+                } else {
+                    Task::none()
+                }
+            }
+
+            Message::ArtistSearchInputChanged(query) => {
+                self.artists.set_search_query(query);
+                self.artist_search_seq = self.artist_search_seq.wrapping_add(1);
+                let seq = self.artist_search_seq;
+                Task::perform(
+                    async move {
+                        tokio::time::sleep(Duration::from_millis(250)).await;
+                        seq
+                    },
+                    Message::ArtistSearchDebounced,
+                )
+            }
+
+            Message::ArtistSearchDebounced(seq) => {
+                if seq == self.artist_search_seq {
+                    self.reload_artists_task()
+                } else {
+                    Task::none()
+                }
+            }
+
             Message::SortChanged(field) => {
                 self.library.toggle_sort(field);
                 let snap = snap_to(
@@ -439,7 +481,7 @@ impl App {
                 self.db_size_bytes = db_size_bytes;
                 self.library_counts = counts;
                 self.status_settings_str = format!("{} tracks indexed", counts.tracks);
-                if !self.artists.is_empty() {
+                if !self.artists.is_empty() && self.artists.active_filter().is_none() {
                     self.artists.set_total_albums(counts.albums);
                 }
                 Task::none()
@@ -522,7 +564,9 @@ impl App {
 
             Message::AlbumsLoaded(albums) => {
                 self.albums.set_albums(albums);
-                self.library_counts.albums = self.albums.len();
+                if self.albums.active_filter().is_none() {
+                    self.library_counts.albums = self.albums.len();
+                }
                 self.albums.recompute_rendered_window(
                     &self.layout_manager.current_template.view_formats.albums,
                 );
@@ -562,9 +606,11 @@ impl App {
 
             Message::ArtistsLoaded(artists) => {
                 self.artists.set_artists(artists);
-                self.library_counts.artists = self.artists.len();
-                if self.library_counts.albums > 0 || self.library_counts.tracks == 0 {
-                    self.artists.set_total_albums(self.library_counts.albums);
+                if self.artists.active_filter().is_none() {
+                    self.library_counts.artists = self.artists.len();
+                    if self.library_counts.albums > 0 || self.library_counts.tracks == 0 {
+                        self.artists.set_total_albums(self.library_counts.albums);
+                    }
                 }
                 self.artists.recompute_rendered_window(
                     &self.layout_manager.current_template.view_formats.artists,
@@ -758,6 +804,32 @@ impl App {
         )
     }
 
+    pub(super) fn reload_albums_task(&self) -> Task<Message> {
+        let db = self.db.clone();
+        let filter = self.albums.active_filter();
+        Task::perform(
+            async move {
+                db.get_albums_filtered(filter.as_ref())
+                    .await
+                    .unwrap_or_default()
+            },
+            Message::AlbumsLoaded,
+        )
+    }
+
+    pub(super) fn reload_artists_task(&self) -> Task<Message> {
+        let db = self.db.clone();
+        let filter = self.artists.active_filter();
+        Task::perform(
+            async move {
+                db.get_artists_filtered(filter.as_ref())
+                    .await
+                    .unwrap_or_default()
+            },
+            Message::ArtistsLoaded,
+        )
+    }
+
     pub(super) fn reload_after_scan_task(&mut self) -> Task<Message> {
         let db = self.db.clone();
         let window_size = self.library.window_capacity();
@@ -778,21 +850,13 @@ impl App {
         )];
 
         if self.active_tab == ViewTab::Albums {
-            let db = self.db.clone();
-            tasks.push(Task::perform(
-                async move { db.get_albums().await.unwrap_or_default() },
-                Message::AlbumsLoaded,
-            ));
+            tasks.push(self.reload_albums_task());
         } else {
             self.albums.clear();
         }
 
         if self.active_tab == ViewTab::Artists {
-            let db = self.db.clone();
-            tasks.push(Task::perform(
-                async move { db.get_artists().await.unwrap_or_default() },
-                Message::ArtistsLoaded,
-            ));
+            tasks.push(self.reload_artists_task());
         } else {
             self.artists.clear();
         }

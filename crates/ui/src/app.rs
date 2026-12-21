@@ -144,6 +144,8 @@ pub struct App {
     pub(crate) config_save_seq: u64,
     pub(crate) state_save_seq: u64,
     pub(crate) search_seq: u64,
+    pub(crate) album_search_seq: u64,
+    pub(crate) artist_search_seq: u64,
 
     pub(crate) cache_stats: thumbnail::CacheStats,
     pub(crate) db_size_bytes: u64,
@@ -338,6 +340,8 @@ impl App {
             config_save_seq: 0,
             state_save_seq: 0,
             search_seq: 0,
+            album_search_seq: 0,
+            artist_search_seq: 0,
             cache_stats: thumbnail::CacheStats::default(),
             db_size_bytes: 0,
             library_counts: db::LibraryCounts::default(),
@@ -401,17 +405,9 @@ impl App {
         ];
 
         if app.active_tab == ViewTab::Albums {
-            let db = app.db.clone();
-            initial_tasks.push(Task::perform(
-                async move { db.get_albums().await.unwrap_or_default() },
-                Message::AlbumsLoaded,
-            ));
+            initial_tasks.push(app.reload_albums_task());
         } else if app.active_tab == ViewTab::Artists {
-            let db = app.db.clone();
-            initial_tasks.push(Task::perform(
-                async move { db.get_artists().await.unwrap_or_default() },
-                Message::ArtistsLoaded,
-            ));
+            initial_tasks.push(app.reload_artists_task());
         } else if app.active_tab == ViewTab::Settings
             && app.settings.active_tab == SettingsTab::Appearance
             && let Some(task) = app.ensure_fonts_task()
@@ -585,6 +581,10 @@ impl App {
             | Message::StorageStatsLoaded(_, _, _)
             | Message::SelectAlbum(_)
             | Message::SelectArtist(_)
+            | Message::AlbumSearchInputChanged(_)
+            | Message::AlbumSearchDebounced(_)
+            | Message::ArtistSearchInputChanged(_)
+            | Message::ArtistSearchDebounced(_)
             | Message::TracksLoaded(_, _)
             | Message::LibraryScrolled(_)
             | Message::TrackWindowLoaded { .. }

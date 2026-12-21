@@ -126,6 +126,10 @@ pub enum Message {
     // Album / Artist Selection & Sorting
     SelectAlbum(Arc<str>),
     SelectArtist(Arc<str>),
+    AlbumSearchInputChanged(String),
+    AlbumSearchDebounced(u64),
+    ArtistSearchInputChanged(String),
+    ArtistSearchDebounced(u64),
     AlbumSortChanged(AlbumSortField),
     ArtistSortChanged(ArtistSortField),
     AlbumsScrolled(iced::widget::scrollable::Viewport),
@@ -474,6 +478,20 @@ impl std::fmt::Debug for Message {
             Self::ThumbnailsGenerated => write!(f, "ThumbnailsGenerated"),
             Self::SelectAlbum(s) => f.debug_tuple("SelectAlbum").field(s).finish(),
             Self::SelectArtist(s) => f.debug_tuple("SelectArtist").field(s).finish(),
+            Self::AlbumSearchInputChanged(s) => f
+                .debug_struct("AlbumSearchInputChanged")
+                .field("len", &s.len())
+                .finish(),
+            Self::AlbumSearchDebounced(seq) => {
+                f.debug_tuple("AlbumSearchDebounced").field(seq).finish()
+            }
+            Self::ArtistSearchInputChanged(s) => f
+                .debug_struct("ArtistSearchInputChanged")
+                .field("len", &s.len())
+                .finish(),
+            Self::ArtistSearchDebounced(seq) => {
+                f.debug_tuple("ArtistSearchDebounced").field(seq).finish()
+            }
             Self::AlbumSortChanged(s) => f.debug_tuple("AlbumSortChanged").field(s).finish(),
             Self::ArtistSortChanged(s) => f.debug_tuple("ArtistSortChanged").field(s).finish(),
             Self::AlbumsScrolled(v) => f.debug_tuple("AlbumsScrolled").field(v).finish(),

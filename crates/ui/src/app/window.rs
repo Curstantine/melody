@@ -46,12 +46,8 @@ impl App {
                         Task::batch([save_task, cover_task, scroll_task])
                     }
                     ViewTab::Albums => {
-                        let load_task = if self.albums.is_empty() {
-                            let db = self.db.clone();
-                            Task::perform(
-                                async move { db.get_albums().await.unwrap_or_default() },
-                                Message::AlbumsLoaded,
-                            )
+                        let load_task = if !self.albums.loaded {
+                            self.reload_albums_task()
                         } else {
                             self.albums.refresh_window();
                             self.albums.recompute_rendered_window(
@@ -62,12 +58,8 @@ impl App {
                         Task::batch([save_task, load_task, scroll_task])
                     }
                     ViewTab::Artists => {
-                        if self.artists.is_empty() {
-                            let db = self.db.clone();
-                            let load_task = Task::perform(
-                                async move { db.get_artists().await.unwrap_or_default() },
-                                Message::ArtistsLoaded,
-                            );
+                        if !self.artists.loaded {
+                            let load_task = self.reload_artists_task();
                             Task::batch([save_task, load_task, scroll_task])
                         } else {
                             self.artists.refresh_window();

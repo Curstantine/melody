@@ -640,9 +640,11 @@ impl App {
             album_count_label: &self.albums.status_count_str,
             album_tracks_label: &self.albums.status_tracks_str,
             album_duration_label: &self.albums.status_duration_str,
+            album_filter_label: &self.albums.status_filter_str,
             artist_count_label: &self.artists.status_count_str,
             artist_albums_label: &self.artists.status_albums_str,
             artist_tracks_label: &self.artists.status_tracks_str,
+            artist_filter_label: &self.artists.status_filter_str,
             now_playing_label: if self.current_track.is_some() {
                 Some(&self.status_now_playing_title)
             } else {

@@ -336,21 +336,14 @@ impl LibraryView {
         .style(styles::search_input_style(theme_cfg))
         .width(Length::Fill);
 
-        let toolbar = row![
-            container(icons::icon(icons::SEARCH_SVG, 16.0, theme_cfg.text_muted,))
-                .width(24)
-                .center_x(24),
-            search_input,
-        ]
-        .spacing(8)
-        .align_y(Alignment::Center)
-        .width(Length::Fill)
-        .padding(iced::Padding {
-            top: 0.0,
-            right: 16.0,
-            bottom: 0.0,
-            left: 8.0,
-        });
+        let toolbar = container(search_input)
+            .width(Length::Fill)
+            .padding(iced::Padding {
+                top: 0.0,
+                right: 16.0,
+                bottom: 0.0,
+                left: 16.0,
+            });
 
         // 2. Table Header (for List view)
         let header_btn = |label: &'a str, field: SortField, width: Length| {
@@ -393,7 +386,7 @@ impl LibraryView {
         .padding(iced::Padding {
             top: 2.0,
             right: 16.0,
-            bottom: 2.0,
+            bottom: 0.0,
             left: 0.0,
         });
 

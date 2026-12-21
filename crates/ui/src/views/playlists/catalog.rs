@@ -39,7 +39,7 @@ impl PlaylistsView {
         }
 
         let header = row![
-            component::sort_chip_list(
+            crate::views::sort_chip_list(
                 theme_cfg,
                 font,
                 &[

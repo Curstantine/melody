@@ -837,3 +837,123 @@ async fn test_multi_disc_track_num_sorting() {
         vec!["Disc 1 Track 1", "Disc 1 Track 2", "Disc 2 Track 1"]
     );
 }
+
+#[tokio::test]
+async fn test_filtered_albums_and_artists_queries() {
+    let db = LibraryDatabase::in_memory().await.unwrap();
+    let tracks = vec![
+        NewTrack {
+            file_path: "/music/kob_1.flac".to_string(),
+            title: "So What".to_string(),
+            artist: "Miles Davis".to_string(),
+            album_artist: Some("Miles Davis".to_string()),
+            album: "Kind of Blue".to_string(),
+            genre: Some("Jazz".to_string()),
+            year: Some(1959),
+            composer: Some("Miles Davis".to_string()),
+            label: Some("Columbia".to_string()),
+            track_num: Some(1),
+            disc_num: Some(1),
+            duration_ms: 562_000,
+            ..Default::default()
+        },
+        NewTrack {
+            file_path: "/music/dsotm_1.flac".to_string(),
+            title: "Time".to_string(),
+            artist: "Pink Floyd".to_string(),
+            album_artist: Some("Pink Floyd".to_string()),
+            album: "The Dark Side of the Moon".to_string(),
+            genre: Some("Progressive Rock".to_string()),
+            year: Some(1973),
+            composer: Some("Roger Waters".to_string()),
+            label: Some("Harvest".to_string()),
+            track_num: Some(4),
+            disc_num: Some(1),
+            duration_ms: 413_000,
+            ..Default::default()
+        },
+        NewTrack {
+            file_path: "/music/comp_1.flac".to_string(),
+            title: "Blue Train".to_string(),
+            artist: "John Coltrane".to_string(),
+            album_artist: Some("Various Jazz".to_string()),
+            album: "Blue Note Classics".to_string(),
+            genre: Some("Jazz".to_string()),
+            year: Some(1957),
+            composer: Some("John Coltrane".to_string()),
+            label: Some("Blue Note".to_string()),
+            track_num: Some(1),
+            disc_num: Some(1),
+            duration_ms: 643_000,
+            ..Default::default()
+        },
+    ];
+    db.insert_tracks_batch(&tracks).await.unwrap();
+
+    // Albums: free text matches album, artist, or album_artist (not track title alone)
+    let f = TrackFilter::parse("Blue");
+    let albums = db.get_albums_filtered(Some(&f)).await.unwrap();
+    let names: Vec<&str> = albums.iter().map(|a| a.album.as_ref()).collect();
+    assert_eq!(names, vec!["Blue Note Classics", "Kind of Blue"]);
+
+    let f = TrackFilter::parse("Various Jazz");
+    let albums = db.get_albums_filtered(Some(&f)).await.unwrap();
+    assert_eq!(albums.len(), 1);
+    assert_eq!(albums[0].album.as_ref(), "Blue Note Classics");
+
+    let f = TrackFilter::parse("So What");
+    let albums = db.get_albums_filtered(Some(&f)).await.unwrap();
+    assert!(albums.is_empty());
+
+    // Albums: scoped fields (genre, year, label, composer, album_artist)
+    let f = TrackFilter::parse("genre:Jazz year:1959");
+    let albums = db.get_albums_filtered(Some(&f)).await.unwrap();
+    assert_eq!(albums.len(), 1);
+    assert_eq!(albums[0].album.as_ref(), "Kind of Blue");
+
+    let f = TrackFilter::parse("label:\"Blue Note\"");
+    let albums = db.get_albums_filtered(Some(&f)).await.unwrap();
+    assert_eq!(albums.len(), 1);
+    assert_eq!(albums[0].album.as_ref(), "Blue Note Classics");
+
+    let f = TrackFilter::parse("composer:\"Roger Waters\"");
+    let albums = db.get_albums_filtered(Some(&f)).await.unwrap();
+    assert_eq!(albums.len(), 1);
+    assert_eq!(albums[0].album.as_ref(), "The Dark Side of the Moon");
+
+    // Albums: track-only fields are ignored
+    let f = TrackFilter::parse("title:Nonexistent track:99 disc:9");
+    let albums = db.get_albums_filtered(Some(&f)).await.unwrap();
+    assert_eq!(albums.len(), 3);
+
+    // Artists: free text matches artist only (not album or title)
+    let f = TrackFilter::parse("Coltrane");
+    let artists = db.get_artists_filtered(Some(&f)).await.unwrap();
+    assert_eq!(artists.len(), 1);
+    assert_eq!(artists[0].artist.as_ref(), "John Coltrane");
+
+    let f = TrackFilter::parse("Kind of Blue");
+    let artists = db.get_artists_filtered(Some(&f)).await.unwrap();
+    assert!(artists.is_empty());
+
+    // Artists: scoped fields (genre, album, year, artist)
+    let f = TrackFilter::parse("genre:Jazz");
+    let artists = db.get_artists_filtered(Some(&f)).await.unwrap();
+    let artist_names: Vec<&str> = artists.iter().map(|a| a.artist.as_ref()).collect();
+    assert_eq!(artist_names, vec!["John Coltrane", "Miles Davis"]);
+
+    let f = TrackFilter::parse("album:\"The Dark Side of the Moon\"");
+    let artists = db.get_artists_filtered(Some(&f)).await.unwrap();
+    assert_eq!(artists.len(), 1);
+    assert_eq!(artists[0].artist.as_ref(), "Pink Floyd");
+
+    let f = TrackFilter::parse("artist:\"Miles Davis\"");
+    let artists = db.get_artists_filtered(Some(&f)).await.unwrap();
+    assert_eq!(artists.len(), 1);
+    assert_eq!(artists[0].artist.as_ref(), "Miles Davis");
+
+    // Artists: track-only fields are ignored
+    let f = TrackFilter::parse("title:Nonexistent track:99 disc:9");
+    let artists = db.get_artists_filtered(Some(&f)).await.unwrap();
+    assert_eq!(artists.len(), 3);
+}

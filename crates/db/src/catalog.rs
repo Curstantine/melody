@@ -1,5 +1,6 @@
-use model::{AlbumSummary, ArtistSummary, format_duration, intern};
+use model::{AlbumSummary, ArtistSummary, TrackFilter, format_duration, intern};
 
+use crate::helpers::{FilterScope, filter_clause_scoped};
 use crate::{DbError, LibraryCounts, LibraryDatabase};
 
 impl LibraryDatabase {
@@ -34,10 +35,17 @@ impl LibraryDatabase {
         }
     }
     pub async fn get_albums(&self) -> Result<Vec<AlbumSummary>, DbError> {
-        let mut rows = self
-            .conn
-            .query(
-                r#"
+        self.get_albums_filtered(None).await
+    }
+
+    pub async fn get_albums_filtered(
+        &self,
+        filter: Option<&TrackFilter>,
+    ) -> Result<Vec<AlbumSummary>, DbError> {
+        let mut binds: Vec<turso::Value> = Vec::new();
+        let clause = filter_clause_scoped(filter, FilterScope::Albums, &mut binds);
+        let query = format!(
+            r#"
             SELECT 
                 album,
                 COALESCE(
@@ -49,12 +57,16 @@ impl LibraryDatabase {
                 MIN(year) as year,
                 MIN(id) as cover_track_id,
                 MAX(added_timestamp) as added_timestamp
-            FROM tracks
+            FROM tracks{}
             GROUP BY album, COALESCE(NULLIF(album_artist, ''), '')
             ORDER BY album ASC
             "#,
-                (),
-            )
+            clause
+        );
+
+        let mut rows = self
+            .conn
+            .query(&query, turso::params_from_iter(binds))
             .await?;
 
         let mut albums = Vec::new();
@@ -83,17 +95,28 @@ impl LibraryDatabase {
     }
 
     pub async fn get_artists(&self) -> Result<Vec<ArtistSummary>, DbError> {
-        let mut rows = self
-            .conn
-            .query(
-                r#"
+        self.get_artists_filtered(None).await
+    }
+
+    pub async fn get_artists_filtered(
+        &self,
+        filter: Option<&TrackFilter>,
+    ) -> Result<Vec<ArtistSummary>, DbError> {
+        let mut binds: Vec<turso::Value> = Vec::new();
+        let clause = filter_clause_scoped(filter, FilterScope::Artists, &mut binds);
+        let query = format!(
+            r#"
             SELECT artist, COUNT(*) as track_count, COUNT(DISTINCT album) as album_count
-            FROM tracks
+            FROM tracks{}
             GROUP BY artist
             ORDER BY artist ASC
             "#,
-                (),
-            )
+            clause
+        );
+
+        let mut rows = self
+            .conn
+            .query(&query, turso::params_from_iter(binds))
             .await?;
 
         let mut artists = Vec::new();

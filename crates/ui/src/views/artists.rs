@@ -1,4 +1,4 @@
-use iced::widget::{Space, Widget, column, container, row, scrollable};
+use iced::widget::{Space, Widget, column, container, row, scrollable, text_input};
 use iced::{Alignment, Element, Length, Padding};
 
 use cadence_component::{self as component, icons, styles};
@@ -43,6 +43,9 @@ pub struct ArtistsView {
     pub view_mode: ViewMode,
     pub tile_width: u32,
     pub artists: Vec<ArtistSummary>,
+    pub loaded: bool,
+    pub search_query: String,
+    pub filter: TrackFilter,
     pub sort_field: ArtistSortField,
     pub sort_dir: SortDirection,
     /// Inclusive start index of the materialized window.
@@ -62,6 +65,7 @@ pub struct ArtistsView {
     pub status_count_str: String,
     pub status_albums_str: String,
     pub status_tracks_str: String,
+    pub status_filter_str: String,
     /// Pre-rendered strings for the visible window of artists to eliminate per-frame format allocations.
     pub rendered_window: Vec<RenderedArtistStrings>,
 }
@@ -87,6 +91,9 @@ impl ArtistsView {
             view_mode,
             tile_width,
             artists: Vec::new(),
+            loaded: false,
+            search_query: String::new(),
+            filter: TrackFilter::default(),
             sort_field,
             sort_dir,
             window_start: 0,
@@ -100,6 +107,7 @@ impl ArtistsView {
             status_count_str: String::new(),
             status_albums_str: String::new(),
             status_tracks_str: String::new(),
+            status_filter_str: String::new(),
             rendered_window: Vec::new(),
         };
         view.recompute_totals();
@@ -143,16 +151,40 @@ impl ArtistsView {
     pub fn set_artists(&mut self, mut artists: Vec<ArtistSummary>) {
         Self::sort_artists(&mut artists, self.sort_field, self.sort_dir);
         self.artists = artists;
+        self.loaded = true;
         self.recompute_totals();
         self.scroll_offset.set(0.0);
         self.window_start = 0;
         self.window_end = self.default_window_end();
     }
 
+    pub fn set_search_query(&mut self, query: String) {
+        self.filter = TrackFilter::parse(&query);
+        self.search_query = query;
+        self.scroll_offset.set(0.0);
+        self.recompute_totals();
+    }
+
+    /// The parsed filter, or `None` when it matches the whole artist catalog.
+    pub fn active_filter(&self) -> Option<TrackFilter> {
+        if self.filter.is_empty() {
+            None
+        } else {
+            Some(self.filter.clone())
+        }
+    }
+
     fn recompute_totals(&mut self) {
         self.total_tracks = self.artists.iter().map(|a| a.track_count).sum();
         self.total_albums = self.artists.iter().map(|a| a.album_count).sum();
-        self.status_count_str = format!("{} artists", self.artists.len());
+        let trimmed = self.search_query.trim();
+        if !trimmed.is_empty() {
+            self.status_count_str = format!("{} matching artists", self.artists.len());
+            self.status_filter_str = format!("·  Filter: {}", trimmed);
+        } else {
+            self.status_count_str = format!("{} artists", self.artists.len());
+            self.status_filter_str.clear();
+        }
         self.status_albums_str = format!("{} albums", self.total_albums);
         self.status_tracks_str = format!("{} tracks", self.total_tracks);
     }
@@ -393,6 +425,7 @@ impl ArtistsView {
     pub fn clear(&mut self) {
         // Replace rather than clear so the backing allocation is dropped.
         self.artists = Vec::new();
+        self.loaded = false;
         self.rendered_window = Vec::new();
         self.scroll_offset.set(0.0);
         self.window_start = 0;
@@ -423,17 +456,29 @@ impl ArtistsView {
         format_cfg: &'a layout::ArtistsFormatConfig,
     ) -> Element<'a, Message> {
         let font = font.into();
-        if self.artists.is_empty() {
-            return component::empty_state(
-                theme_cfg,
-                font,
-                "No artists indexed",
-                "Scan a folder in Preferences to populate the artist catalog",
-            );
-        }
+
+        let search_input = text_input(
+            "Search artists... (artist:\"…\" album:… album_artist:… genre:… year:… composer:… label:…)",
+            &self.search_query,
+        )
+        .font(font.family)
+        .size(font.px(12.0))
+        .on_input(Message::ArtistSearchInputChanged)
+        .padding([4, 8])
+        .style(styles::search_input_style(theme_cfg))
+        .width(Length::Fill);
+
+        let toolbar = container(search_input)
+            .width(Length::Fill)
+            .padding(iced::Padding {
+                top: 0.0,
+                right: 16.0,
+                bottom: 4.0,
+                left: 16.0,
+            });
 
         let header_bar = row![
-            component::sort_chip_list(
+            super::sort_chip_list(
                 theme_cfg,
                 font,
                 &[
@@ -458,16 +503,34 @@ impl ArtistsView {
         .padding(iced::Padding {
             top: 0.0,
             right: 16.0,
-            bottom: 6.0,
+            bottom: 4.0,
             left: 16.0,
         });
 
-        let content_area: Element<'a, Message> = match self.view_mode {
-            ViewMode::Tile => self.view_tiles(theme_cfg, font, format_cfg),
-            ViewMode::List => self.view_list(theme_cfg, font, format_cfg),
+        let content_area: Element<'a, Message> = if self.artists.is_empty() {
+            if !self.search_query.trim().is_empty() {
+                component::empty_state(
+                    theme_cfg,
+                    font,
+                    "No matching artists",
+                    "Try adjusting or clearing your search query",
+                )
+            } else {
+                component::empty_state(
+                    theme_cfg,
+                    font,
+                    "No artists indexed",
+                    "Scan a folder in Preferences to populate the artist catalog",
+                )
+            }
+        } else {
+            match self.view_mode {
+                ViewMode::Tile => self.view_tiles(theme_cfg, font, format_cfg),
+                ViewMode::List => self.view_list(theme_cfg, font, format_cfg),
+            }
         };
 
-        column![header_bar, content_area]
+        column![toolbar, header_bar, content_area]
             .spacing(4)
             .padding(iced::Padding {
                 top: 8.0,
@@ -812,6 +875,30 @@ mod tests {
 
         let theme_cfg = ThemeConfig::default();
         let artists_fmt = ArtistsFormatConfig::default();
-        let _rendered = view.view(&theme_cfg, iced::Font::DEFAULT, &artists_fmt);
+        let _ = view.view(&theme_cfg, iced::Font::DEFAULT, &artists_fmt);
+    }
+
+    #[test]
+    fn test_artists_search_state_and_empty_results() {
+        let mut view = ArtistsView::new(ViewMode::Tile, ArtistSortField::Artist);
+        assert!(view.active_filter().is_none());
+        assert_eq!(view.status_count_str, "0 artists");
+        assert!(view.status_filter_str.is_empty());
+
+        view.set_search_query("genre:Jazz Miles".to_string());
+        let filter = view.active_filter().expect("filter should be active");
+        assert_eq!(filter.genre.as_deref(), Some("Jazz"));
+        assert_eq!(filter.text, vec!["Miles"]);
+        assert_eq!(view.status_count_str, "0 matching artists");
+        assert_eq!(view.status_filter_str, "·  Filter: genre:Jazz Miles");
+
+        let theme_cfg = ThemeConfig::default();
+        let artists_fmt = ArtistsFormatConfig::default();
+        let _ = view.view(&theme_cfg, iced::Font::DEFAULT, &artists_fmt);
+
+        view.set_search_query(String::new());
+        assert!(view.active_filter().is_none());
+        assert_eq!(view.status_count_str, "0 artists");
+        assert!(view.status_filter_str.is_empty());
     }
 }

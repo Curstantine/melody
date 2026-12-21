@@ -19,10 +19,12 @@ pub struct StatusBarContext<'a> {
     pub album_count_label: &'a str,
     pub album_tracks_label: &'a str,
     pub album_duration_label: &'a str,
+    pub album_filter_label: &'a str,
     /// Artists context
     pub artist_count_label: &'a str,
     pub artist_albums_label: &'a str,
     pub artist_tracks_label: &'a str,
+    pub artist_filter_label: &'a str,
     // Now Playing context
     pub now_playing_label: Option<&'a str>,
     pub now_playing_album: Option<&'a str>,
@@ -76,29 +78,54 @@ impl StatusBar {
                 .boxed()
             }
 
-            ViewTab::Albums => row![
-                icons::icon(icons::ALBUM_SVG, 11.0, muted),
-                text(font, ctx.album_count_label).size(sz).color(muted),
-                text(font, "·").size(sz).color(muted),
-                text(font, ctx.album_tracks_label).size(sz).color(muted),
-                text(font, "·").size(sz).color(muted),
-                text(font, ctx.album_duration_label).size(sz).color(muted),
-            ]
-            .spacing(6)
-            .align_y(Alignment::Center)
-            .boxed(),
+            ViewTab::Albums => {
+                let filter_indicator: Element<'a, Message> = if !ctx.album_filter_label.is_empty() {
+                    text(font, ctx.album_filter_label)
+                        .size(sz)
+                        .color(muted)
+                        .boxed()
+                } else {
+                    Space::new().width(0).boxed()
+                };
 
-            ViewTab::Artists => row![
-                icons::icon(icons::USER_AVATAR_SVG, 11.0, muted),
-                text(font, ctx.artist_count_label).size(sz).color(muted),
-                text(font, "·").size(sz).color(muted),
-                text(font, ctx.artist_albums_label).size(sz).color(muted),
-                text(font, "·").size(sz).color(muted),
-                text(font, ctx.artist_tracks_label).size(sz).color(muted),
-            ]
-            .spacing(6)
-            .align_y(Alignment::Center)
-            .boxed(),
+                row![
+                    icons::icon(icons::ALBUM_SVG, 11.0, muted),
+                    text(font, ctx.album_count_label).size(sz).color(muted),
+                    text(font, "·").size(sz).color(muted),
+                    text(font, ctx.album_tracks_label).size(sz).color(muted),
+                    text(font, "·").size(sz).color(muted),
+                    text(font, ctx.album_duration_label).size(sz).color(muted),
+                    filter_indicator,
+                ]
+                .spacing(6)
+                .align_y(Alignment::Center)
+                .boxed()
+            }
+
+            ViewTab::Artists => {
+                let filter_indicator: Element<'a, Message> = if !ctx.artist_filter_label.is_empty()
+                {
+                    text(font, ctx.artist_filter_label)
+                        .size(sz)
+                        .color(muted)
+                        .boxed()
+                } else {
+                    Space::new().width(0).boxed()
+                };
+
+                row![
+                    icons::icon(icons::USER_AVATAR_SVG, 11.0, muted),
+                    text(font, ctx.artist_count_label).size(sz).color(muted),
+                    text(font, "·").size(sz).color(muted),
+                    text(font, ctx.artist_albums_label).size(sz).color(muted),
+                    text(font, "·").size(sz).color(muted),
+                    text(font, ctx.artist_tracks_label).size(sz).color(muted),
+                    filter_indicator,
+                ]
+                .spacing(6)
+                .align_y(Alignment::Center)
+                .boxed()
+            }
 
             ViewTab::Lyrics => {
                 if let Some(now_playing) = ctx.now_playing_label {
@@ -211,9 +238,11 @@ mod tests {
             album_count_label: "10 albums",
             album_tracks_label: "100 tracks",
             album_duration_label: "45:00",
+            album_filter_label: "",
             artist_count_label: "5 artists",
             artist_albums_label: "10 albums",
             artist_tracks_label: "100 tracks",
+            artist_filter_label: "",
             now_playing_label: None,
             now_playing_album: None,
             now_playing_duration: None,

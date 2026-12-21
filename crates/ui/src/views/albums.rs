@@ -4,7 +4,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-use iced::widget::{Space, Widget, column, container, image, row, scrollable};
+use iced::widget::{Space, Widget, column, container, image, row, scrollable, text_input};
 use iced::{Alignment, Element, Length};
 
 use cadence_component::{self as component, cmp_case_insensitive_fast, icons, styles};
@@ -80,6 +80,9 @@ pub struct AlbumsView {
     pub view_mode: ViewMode,
     pub tile_width: u32,
     pub albums: Vec<AlbumSummary>,
+    pub loaded: bool,
+    pub search_query: String,
+    pub filter: TrackFilter,
     pub album_covers: HashMap<String, image::Handle>,
     /// Monotonic recency timestamp per cached cover key (higher = more recently used).
     pub cover_lru: HashMap<String, u64>,
@@ -113,6 +116,7 @@ pub struct AlbumsView {
     pub status_count_str: String,
     pub status_tracks_str: String,
     pub status_duration_str: String,
+    pub status_filter_str: String,
     /// Pre-rendered strings for the visible window of albums to eliminate per-frame format allocations.
     pub rendered_window: Vec<RenderedAlbumStrings>,
 }
@@ -138,6 +142,9 @@ impl AlbumsView {
             view_mode,
             tile_width,
             albums: Vec::new(),
+            loaded: false,
+            search_query: String::new(),
+            filter: TrackFilter::default(),
             album_covers: HashMap::new(),
             cover_lru: HashMap::new(),
             lru_clock: 0,
@@ -158,6 +165,7 @@ impl AlbumsView {
             status_count_str: String::new(),
             status_tracks_str: String::new(),
             status_duration_str: String::new(),
+            status_filter_str: String::new(),
             rendered_window: Vec::new(),
         };
         view.recompute_totals();
@@ -216,6 +224,7 @@ impl AlbumsView {
     pub fn set_albums(&mut self, mut albums: Vec<AlbumSummary>) {
         Self::sort_albums(&mut albums, self.sort_field, self.sort_dir);
         self.albums = albums;
+        self.loaded = true;
         self.recompute_totals();
         self.failed.clear();
         self.in_flight.clear();
@@ -225,10 +234,33 @@ impl AlbumsView {
         self.window_end = self.default_window_end();
     }
 
+    pub fn set_search_query(&mut self, query: String) {
+        self.filter = TrackFilter::parse(&query);
+        self.search_query = query;
+        self.scroll_offset.set(0.0);
+        self.recompute_totals();
+    }
+
+    /// The parsed filter, or `None` when it matches the whole album catalog.
+    pub fn active_filter(&self) -> Option<TrackFilter> {
+        if self.filter.is_empty() {
+            None
+        } else {
+            Some(self.filter.clone())
+        }
+    }
+
     fn recompute_totals(&mut self) {
         self.total_tracks = self.albums.iter().map(|a| a.track_count).sum();
         self.total_duration_ms = self.albums.iter().map(|a| a.total_duration_ms).sum();
-        self.status_count_str = format!("{} albums", self.albums.len());
+        let trimmed = self.search_query.trim();
+        if !trimmed.is_empty() {
+            self.status_count_str = format!("{} matching albums", self.albums.len());
+            self.status_filter_str = format!("·  Filter: {}", trimmed);
+        } else {
+            self.status_count_str = format!("{} albums", self.albums.len());
+            self.status_filter_str.clear();
+        }
         self.status_tracks_str = format!("{} tracks", self.total_tracks);
         self.status_duration_str = format_duration(self.total_duration_ms);
     }
@@ -626,6 +658,7 @@ impl AlbumsView {
         // Replace with empty collections to drop the backing allocations entirely.
         // `.clear()` would retain the heap capacity; we want the memory gone.
         self.albums = Vec::new();
+        self.loaded = false;
         self.rendered_window = Vec::new();
         self.failed = HashSet::new();
         self.total_tracks = 0;
@@ -686,17 +719,29 @@ impl AlbumsView {
         format_cfg: &'a layout::AlbumsFormatConfig,
     ) -> Element<'a, Message> {
         let font = font.into();
-        if self.albums.is_empty() {
-            return component::empty_state(
-                theme_cfg,
-                font,
-                "No albums indexed",
-                "Scan a folder to populate the album catalog",
-            );
-        }
+
+        let search_input = text_input(
+            "Search albums... (album:\"…\" artist:… album_artist:… genre:… year:… composer:… label:…)",
+            &self.search_query,
+        )
+        .font(font.family)
+        .size(font.px(12.0))
+        .on_input(Message::AlbumSearchInputChanged)
+        .padding([4, 8])
+        .style(styles::search_input_style(theme_cfg))
+        .width(Length::Fill);
+
+        let toolbar = container(search_input)
+            .width(Length::Fill)
+            .padding(iced::Padding {
+                top: 0.0,
+                right: 16.0,
+                bottom: 4.0,
+                left: 16.0,
+            });
 
         let header_bar = row![
-            component::sort_chip_list(
+            super::sort_chip_list(
                 theme_cfg,
                 font,
                 &[
@@ -724,16 +769,34 @@ impl AlbumsView {
         .padding(iced::Padding {
             top: 0.0,
             right: 16.0,
-            bottom: 6.0,
+            bottom: 4.0,
             left: 16.0,
         });
 
-        let content_area: Element<'a, Message> = match self.view_mode {
-            ViewMode::Tile => self.view_tiles(theme_cfg, font, format_cfg),
-            ViewMode::List => self.view_list(theme_cfg, font, format_cfg),
+        let content_area: Element<'a, Message> = if self.albums.is_empty() {
+            if !self.search_query.trim().is_empty() {
+                component::empty_state(
+                    theme_cfg,
+                    font,
+                    "No matching albums",
+                    "Try adjusting or clearing your search query",
+                )
+            } else {
+                component::empty_state(
+                    theme_cfg,
+                    font,
+                    "No albums indexed",
+                    "Scan a folder to populate the album catalog",
+                )
+            }
+        } else {
+            match self.view_mode {
+                ViewMode::Tile => self.view_tiles(theme_cfg, font, format_cfg),
+                ViewMode::List => self.view_list(theme_cfg, font, format_cfg),
+            }
         };
 
-        column![header_bar, content_area]
+        column![toolbar, header_bar, content_area]
             .spacing(4)
             .padding(iced::Padding {
                 top: 8.0,
@@ -1389,5 +1452,31 @@ mod tests {
             duration_label: "1:00".to_string(),
         };
         assert!(view.get_album_cover(&missing_summary).is_none());
+    }
+
+    #[test]
+    fn test_albums_search_state_and_empty_results() {
+        let mut view = AlbumsView::new(ViewMode::Tile, AlbumSortField::Title);
+        assert!(view.active_filter().is_none());
+        assert_eq!(view.status_count_str, "0 albums");
+        assert!(view.status_filter_str.is_empty());
+
+        view.set_search_query("genre:Jazz year:1959".to_string());
+        let filter = view.active_filter().expect("filter should be active");
+        assert_eq!(filter.genre.as_deref(), Some("Jazz"));
+        assert_eq!(filter.year, Some(1959));
+        assert_eq!(view.status_count_str, "0 matching albums");
+        assert_eq!(view.status_filter_str, "·  Filter: genre:Jazz year:1959");
+
+        // Rendering with 0 matching albums still renders cleanly without panicking.
+        let theme_cfg = ThemeConfig::default();
+        let albums_fmt = AlbumsFormatConfig::default();
+        let _ = view.view(&theme_cfg, iced::Font::DEFAULT, &albums_fmt);
+
+        // Clearing query restores unfiltered status labels.
+        view.set_search_query(String::new());
+        assert!(view.active_filter().is_none());
+        assert_eq!(view.status_count_str, "0 albums");
+        assert!(view.status_filter_str.is_empty());
     }
 }
