@@ -91,24 +91,6 @@ fn create_resampler(
     }
 }
 
-fn push_frame_data(data_bytes: &[u8], total_floats: usize, sink: &mut RingSink<'_>) -> bool {
-    let byte_count = total_floats * std::mem::size_of::<f32>();
-    if data_bytes.len() < byte_count {
-        return true;
-    }
-    let ptr = data_bytes.as_ptr();
-    if (ptr as usize).is_multiple_of(std::mem::align_of::<f32>()) {
-        let float_slice = unsafe { std::slice::from_raw_parts(ptr as *const f32, total_floats) };
-        sink.push_interleaved(float_slice)
-    } else {
-        let mut aligned = vec![0.0f32; total_floats];
-        unsafe {
-            std::ptr::copy_nonoverlapping(ptr, aligned.as_mut_ptr() as *mut u8, byte_count);
-        }
-        sink.push_interleaved(&aligned)
-    }
-}
-
 pub(crate) struct LoadedTrack {
     path: PathBuf,
     duration_ms: u64,
@@ -116,10 +98,12 @@ pub(crate) struct LoadedTrack {
     decoder: ffmpeg_next::codec::decoder::Audio,
     stream_index: usize,
     resampler: ResamplerContext,
+    dst_sample_rate: u32,
     dst_channels: usize,
+    resampling_cfg: ResamplingConfig,
     reached_eof: bool,
     decoded_frame: AudioFrame,
-    resampled_frame: AudioFrame,
+    resample_buf: Vec<f32>,
 }
 
 impl LoadedTrack {
@@ -177,10 +161,12 @@ impl LoadedTrack {
             decoder,
             stream_index,
             resampler,
+            dst_sample_rate,
             dst_channels,
+            resampling_cfg: resampling_cfg.clone(),
             reached_eof: false,
             decoded_frame: AudioFrame::empty(),
-            resampled_frame: AudioFrame::empty(),
+            resample_buf: Vec::new(),
         })
     }
 
@@ -199,11 +185,7 @@ impl LoadedTrack {
     pub(crate) fn seek_to_start(&mut self) {
         let _ = self.input.seek(0, ..);
         self.decoder.flush();
-        while let Ok(Some(_)) = self.resampler.flush(&mut self.resampled_frame) {
-            if self.resampled_frame.samples() == 0 {
-                break;
-            }
-        }
+        self.reset_resampler();
         self.reached_eof = false;
     }
 
@@ -216,14 +198,31 @@ impl LoadedTrack {
         let seek_micros = target.as_micros() as i64;
         self.input.seek(seek_micros, ..)?;
         self.decoder.flush();
-        while let Ok(Some(_)) = self.resampler.flush(&mut self.resampled_frame) {
-            if self.resampled_frame.samples() == 0 {
-                break;
-            }
-        }
+        self.reset_resampler();
         self.reached_eof = false;
         info!("Seeked to {:?}", target);
         Ok(())
+    }
+
+    /// Recreates the resampler context to discard buffered samples without
+    /// calling `swr_convert(..., NULL, 0)`. `libsoxr` leaves its internal
+    /// buffer pointer null after a flush when `src_rate != dst_rate`, causing
+    /// an access violation on the next `swr_convert()` call.
+    fn reset_resampler(&mut self) {
+        let input = *self.resampler.input();
+        match create_resampler(
+            input.format,
+            input.channel_layout,
+            input.rate,
+            self.dst_sample_rate,
+            self.dst_channels,
+            &self.resampling_cfg,
+        ) {
+            Ok(r) => {
+                self.resampler = r;
+            }
+            Err(e) => warn!("Failed to reset resampler: {}", e),
+        }
     }
 
     pub(crate) fn reconfigure_resampler(
@@ -232,24 +231,10 @@ impl LoadedTrack {
         dst_channels: usize,
         new_cfg: &ResamplingConfig,
     ) {
+        self.dst_sample_rate = dst_sample_rate;
         self.dst_channels = dst_channels;
-        let src_ch = get_decoder_channel_layout(&self.decoder);
-        let src_rate = if self.decoder.rate() > 0 {
-            self.decoder.rate()
-        } else {
-            44100
-        };
-        match create_resampler(
-            self.decoder.format(),
-            src_ch,
-            src_rate,
-            dst_sample_rate,
-            dst_channels,
-            new_cfg,
-        ) {
-            Ok(r) => self.resampler = r,
-            Err(e) => warn!("Failed to re-initialize resampler: {}", e),
-        }
+        self.resampling_cfg = new_cfg.clone();
+        self.reset_resampler();
     }
 
     fn drain_decoder_frames(&mut self, sink: &mut RingSink<'_>) {
@@ -268,42 +253,110 @@ impl LoadedTrack {
                 self.decoded_frame.set_channel_layout(layout);
             }
 
-            match self
-                .resampler
-                .run(&self.decoded_frame, &mut self.resampled_frame)
+            let in_samples = self.decoded_frame.samples() as i32;
+            if in_samples <= 0 {
+                continue;
+            }
+
+            // Reconfigure if the decoded frame's actual format, channel layout,
+            // or sample rate differs from what the resampler was initialized with
+            // (matching what `swr_convert_frame` previously did automatically).
+            let frame_format = self.decoded_frame.format();
+            let frame_layout = self.decoded_frame.channel_layout();
+            let frame_rate = self.decoded_frame.rate();
+            let resampler_in = *self.resampler.input();
+            if frame_format != resampler_in.format
+                || frame_layout != resampler_in.channel_layout
+                || (frame_rate > 0 && frame_rate != resampler_in.rate)
             {
-                Ok(_) => {
-                    let samples_count = self.resampled_frame.samples();
-                    if samples_count > 0 {
-                        let total_floats = samples_count * self.dst_channels;
-                        let data_bytes = self.resampled_frame.data(0);
-                        if !push_frame_data(data_bytes, total_floats, sink) {
-                            break;
-                        }
+                let rate = if frame_rate > 0 {
+                    frame_rate
+                } else {
+                    resampler_in.rate
+                };
+                match create_resampler(
+                    frame_format,
+                    frame_layout,
+                    rate,
+                    self.dst_sample_rate,
+                    self.dst_channels,
+                    &self.resampling_cfg,
+                ) {
+                    Ok(r) => self.resampler = r,
+                    Err(e) => {
+                        warn!("Failed to reconfigure resampler for decoded frame: {}", e);
+                        continue;
                     }
                 }
-                Err(e) => {
-                    warn!("Resampling error: {}", e);
+            }
+
+            // Size the output buffer via `swr_get_out_samples` instead of using
+            // `ffmpeg-next`'s `Context::run`, which allocates only `input.samples()`.
+            // When upsampling (e.g. 44.1 -> 48 kHz), undersized output buffers leave
+            // unconsumed samples in `libswresample`, causing `libsoxr` to crash with
+            // a null-pointer write during flush.
+            let out_cap = unsafe {
+                ffmpeg_next::ffi::swr_get_out_samples(self.resampler.as_mut_ptr(), in_samples)
+            }
+            .max(in_samples);
+            let needed_floats = out_cap as usize * self.dst_channels;
+            if self.resample_buf.len() < needed_floats {
+                self.resample_buf.resize(needed_floats, 0.0);
+            }
+            let out_ptr = self.resample_buf.as_mut_ptr() as *mut u8;
+            let in_data =
+                unsafe { (*self.decoded_frame.as_ptr()).extended_data as *const *const u8 };
+            if in_data.is_null() {
+                continue;
+            }
+            let converted = unsafe {
+                ffmpeg_next::ffi::swr_convert(
+                    self.resampler.as_mut_ptr(),
+                    &out_ptr,
+                    out_cap,
+                    in_data,
+                    in_samples,
+                )
+            };
+            if converted > 0 {
+                let total_floats = converted as usize * self.dst_channels;
+                if !sink.push_interleaved(&self.resample_buf[..total_floats]) {
+                    break;
                 }
+            } else if converted < 0 {
+                warn!("Resampling error: {}", ffmpeg_next::Error::from(converted));
             }
         }
     }
 
     fn flush_resampler(&mut self, sink: &mut RingSink<'_>) {
-        while let Ok(Some(_)) = self.resampler.flush(&mut self.resampled_frame) {
-            if sink.is_flushing() {
-                break;
-            }
-
-            let samples_count = self.resampled_frame.samples();
-            if samples_count == 0 {
-                break;
-            }
-            let total_floats = samples_count * self.dst_channels;
-            let data_bytes = self.resampled_frame.data(0);
-            if !push_frame_data(data_bytes, total_floats, sink) {
-                break;
-            }
+        if sink.is_flushing() {
+            return;
+        }
+        let out_cap =
+            unsafe { ffmpeg_next::ffi::swr_get_out_samples(self.resampler.as_mut_ptr(), 0) };
+        if out_cap <= 0 {
+            return;
+        }
+        let needed_floats = out_cap as usize * self.dst_channels;
+        if self.resample_buf.len() < needed_floats {
+            self.resample_buf.resize(needed_floats, 0.0);
+        }
+        let out_ptr = self.resample_buf.as_mut_ptr() as *mut u8;
+        // Single properly-sized flush call: drains remaining delay samples without
+        // re-entering `libsoxr` after EOF.
+        let converted = unsafe {
+            ffmpeg_next::ffi::swr_convert(
+                self.resampler.as_mut_ptr(),
+                &out_ptr,
+                out_cap,
+                std::ptr::null(),
+                0,
+            )
+        };
+        if converted > 0 {
+            let total_floats = converted as usize * self.dst_channels;
+            let _ = sink.push_interleaved(&self.resample_buf[..total_floats]);
         }
     }
 
@@ -406,5 +459,57 @@ mod tests {
                 "expected decoded samples from {channels}-ch PCM WAV with unspecified channel layout, got 0"
             );
         }
+    }
+
+    #[test]
+    fn soxr_seek_and_resume_after_flush_does_not_crash() {
+        use crate::resample::{ResamplingFilter, ResamplingQuality};
+
+        let wav_path =
+            std::env::temp_dir().join(format!("melody-test-soxr-seek-{}.wav", std::process::id()));
+        write_test_pcm_wav(&wav_path, 2, 44100);
+
+        let cfg = ResamplingConfig {
+            filter: ResamplingFilter::Soxr,
+            quality: ResamplingQuality::Ultra,
+            linear_interp: true,
+        };
+        let mut track = LoadedTrack::load(&wav_path, 48000, 2, &cfg).expect("load wav track");
+
+        let rb = HeapRb::<f32>::new(262_144);
+        let (prod, _cons) = rb.split();
+        let mut ring_producer = Some(prod);
+        let flush_flag = Arc::new(AtomicBool::new(false));
+        let mut written_samples = 0u64;
+        let mut sink = RingSink {
+            ring_producer: &mut ring_producer,
+            flush_flag: &flush_flag,
+            written_samples: &mut written_samples,
+        };
+
+        // Decode a few packets, then seek mid-track and continue decoding.
+        for _ in 0..5 {
+            assert!(!track.decode_step(&mut sink));
+        }
+        track
+            .seek(Duration::from_millis(100))
+            .expect("seek mid-track");
+        let after_seek_start = *sink.written_samples;
+        while !track.decode_step(&mut sink) {}
+        assert!(
+            *sink.written_samples > after_seek_start,
+            "expected decoded samples after mid-track seek with soxr"
+        );
+
+        // Now EOF has flushed the resampler; seek_to_start and decode again.
+        track.seek_to_start();
+        let after_restart = *sink.written_samples;
+        while !track.decode_step(&mut sink) {}
+        assert!(
+            *sink.written_samples > after_restart,
+            "expected decoded samples after seek_to_start following EOF flush with soxr"
+        );
+
+        let _ = std::fs::remove_file(&wav_path);
     }
 }
