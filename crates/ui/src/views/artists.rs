@@ -713,11 +713,6 @@ impl ArtistsView {
                         name: artist.artist.clone(),
                         shuffle: false,
                     },
-                    on_shuffle: Message::PlayScope {
-                        filter: TrackFilter::artist(artist.artist.as_ref()),
-                        name: artist.artist.clone(),
-                        shuffle: true,
-                    },
                     on_right_press: Some(Message::OpenArtistContextMenu(abs_idx)),
                     width: Length::Fill,
                     height: Length::Fixed(row_h),

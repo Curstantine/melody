@@ -984,11 +984,6 @@ impl AlbumsView {
                         name: album.album.clone(),
                         shuffle: false,
                     },
-                    on_shuffle: Message::PlayScope {
-                        filter: TrackFilter::album(album.album.as_ref()),
-                        name: album.album.clone(),
-                        shuffle: true,
-                    },
                     on_right_press: Some(Message::OpenAlbumContextMenu(abs_idx)),
                     width: Length::Fill,
                     height: Length::Fixed(row_h),
