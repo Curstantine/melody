@@ -4,6 +4,7 @@ pub mod library;
 pub mod now_playing;
 pub mod playlists;
 pub mod settings;
+#[allow(dead_code)]
 pub mod status_bar;
 
 use iced::widget::{Space, Widget, row};
@@ -21,6 +22,7 @@ pub use library::LibraryView;
 pub use now_playing::{BlurredBackdrop, NowPlayingView};
 pub use playlists::PlaylistsView;
 pub use settings::SettingsView;
+#[allow(unused_imports)]
 pub use status_bar::{StatusBar, StatusBarContext};
 
 /// A row of sort chips without a leading `"Sort:"` label.

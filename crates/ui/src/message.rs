@@ -2,7 +2,7 @@ use std::{path::PathBuf, sync::Arc};
 
 use cadence_definitions::{RepeatMode, ViewMode};
 
-use config::{PlaylistSection, SettingsTab, ViewTab};
+use config::{PlaylistSection, RightDrawerMode, SettingsTab, ViewTab};
 use db::ScanSummary;
 use metadata::AudioTechnicalInfo;
 use model::{
@@ -50,6 +50,11 @@ pub enum Message {
 
     // Navigation & Views
     SelectTab(ViewTab),
+    ToggleLibrarySidebar,
+    ToggleRightDrawer(RightDrawerMode),
+    OpenSidebarPlaylist(i64),
+    OpenSidebarQueue(u64),
+    FocusLibrarySearch,
     TabDragStarted(ViewTab),
     TabDraggedOver(ViewTab),
     TabDragReleased,
@@ -382,6 +387,13 @@ impl std::fmt::Debug for Message {
                 .finish(),
             Self::MediaControlAction(a) => f.debug_tuple("MediaControlAction").field(a).finish(),
             Self::SelectTab(t) => f.debug_tuple("SelectTab").field(t).finish(),
+            Self::ToggleLibrarySidebar => write!(f, "ToggleLibrarySidebar"),
+            Self::ToggleRightDrawer(m) => f.debug_tuple("ToggleRightDrawer").field(m).finish(),
+            Self::OpenSidebarPlaylist(id) => {
+                f.debug_tuple("OpenSidebarPlaylist").field(id).finish()
+            }
+            Self::OpenSidebarQueue(id) => f.debug_tuple("OpenSidebarQueue").field(id).finish(),
+            Self::FocusLibrarySearch => write!(f, "FocusLibrarySearch"),
             Self::TabDragStarted(t) => f.debug_tuple("TabDragStarted").field(t).finish(),
             Self::TabDraggedOver(t) => f.debug_tuple("TabDraggedOver").field(t).finish(),
             Self::TabDragReleased => write!(f, "TabDragReleased"),

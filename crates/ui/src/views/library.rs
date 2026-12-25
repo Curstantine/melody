@@ -329,6 +329,7 @@ impl LibraryView {
             "Search tracks... (album:\"…\" artist:… genre:… year:… composer:… label:… track:… disc:…)",
             &self.search_query,
         )
+        .id(iced::widget::Id::new("library_search_input"))
         .font(font.family)
         .size(font.px(12.0))
         .on_input(Message::SearchInputChanged)

@@ -40,3 +40,12 @@ pub enum SettingsTab {
     Library,
     Extensions,
 }
+
+/// Active mode for the collapsible right ambient drawer in the floating shell.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub enum RightDrawerMode {
+    None,
+    #[default]
+    Lyrics,
+    Queue,
+}

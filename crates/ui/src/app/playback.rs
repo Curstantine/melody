@@ -259,8 +259,10 @@ impl App {
                     }
                 }
 
+                let lyrics_visible = self.active_tab == ViewTab::Lyrics
+                    || self.right_drawer == config::RightDrawerMode::Lyrics;
                 if self.main_window_id.is_some()
-                    && self.active_tab == ViewTab::Lyrics
+                    && lyrics_visible
                     && let Some(active_idx) =
                         self.now_playing.update_active_lyric_line(self.position_ms)
                 {
@@ -268,14 +270,28 @@ impl App {
                         * NowPlayingView::line_stride(self.fonts.lyrics.size)
                         - 90.0)
                         .max(0.0);
-                    return scroll_to(
-                        iced::widget::Id::new("lyrics_scroll"),
-                        AbsoluteOffset {
-                            x: 0.0,
-                            y: target_y,
-                        },
-                        Animation::Instant,
-                    );
+                    let mut scroll_tasks = Vec::new();
+                    if self.active_tab == ViewTab::Lyrics {
+                        scroll_tasks.push(scroll_to(
+                            iced::widget::Id::new("lyrics_scroll"),
+                            AbsoluteOffset {
+                                x: 0.0,
+                                y: target_y,
+                            },
+                            Animation::Instant,
+                        ));
+                    }
+                    if self.right_drawer == config::RightDrawerMode::Lyrics {
+                        scroll_tasks.push(scroll_to(
+                            iced::widget::Id::new("ambient_lyrics_scroll"),
+                            AbsoluteOffset {
+                                x: 0.0,
+                                y: target_y,
+                            },
+                            Animation::Instant,
+                        ));
+                    }
+                    return Task::batch(scroll_tasks);
                 }
 
                 Task::none()

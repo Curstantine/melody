@@ -104,6 +104,8 @@ impl App {
             window_height: self.window_size.height,
             queue_id,
             playing_seq,
+            show_library_sidebar: self.show_library_sidebar,
+            right_drawer: self.right_drawer,
         }
     }
 

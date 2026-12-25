@@ -9,7 +9,7 @@ pub use fonts::{
     MIN_LYRICS_FONT_SIZE, UiFontSlot,
 };
 pub use melody_extension_sdk::ExtensionConfigEntry;
-pub use navigation::{PlaylistSection, SettingsTab, ViewTab};
+pub use navigation::{PlaylistSection, RightDrawerMode, SettingsTab, ViewTab};
 pub use state::{AppState, WINDOW_MIN_HEIGHT, WINDOW_MIN_WIDTH};
 
 #[cfg(test)]
@@ -197,6 +197,8 @@ mod tests {
         assert_eq!(st.window_height, WINDOW_MIN_HEIGHT);
         assert_eq!(st.queue_id, None);
         assert_eq!(st.playing_seq, None);
+        assert!(st.show_library_sidebar);
+        assert_eq!(st.right_drawer, RightDrawerMode::Lyrics);
     }
 
     #[test]
@@ -220,6 +222,8 @@ mod tests {
             window_height: 800.0,
             queue_id: Some(12),
             playing_seq: Some(5),
+            show_library_sidebar: false,
+            right_drawer: RightDrawerMode::Queue,
         };
 
         let temp_dir = std::env::temp_dir();

@@ -26,7 +26,7 @@ use cadence_theme::ThemeManager;
 use cadence_window::TitlebarPressTracker;
 
 use audio::{AudioController, AudioEngine};
-use config::{AppConfig, AppState, FontConfig, SettingsTab, ViewTab};
+use config::{AppConfig, AppState, FontConfig, RightDrawerMode, SettingsTab, ViewTab};
 use db::LibraryDatabase;
 use layout::LayoutManager;
 use model::{Track, TrackRow};
@@ -75,6 +75,8 @@ pub struct App {
 
     // Navigation & Tabs
     pub(crate) active_tab: ViewTab,
+    pub(crate) show_library_sidebar: bool,
+    pub(crate) right_drawer: RightDrawerMode,
     pub(crate) tab_order: Vec<ViewTab>,
     pub(crate) dragging_tab: Option<ViewTab>,
     pub(crate) hovered_tab: Option<ViewTab>,
@@ -277,6 +279,8 @@ impl App {
             fonts: config.fonts,
 
             active_tab: state.active_tab,
+            show_library_sidebar: state.show_library_sidebar,
+            right_drawer: state.right_drawer,
             tab_order: config.tab_order.clone(),
             dragging_tab: None,
             hovered_tab: None,
@@ -536,6 +540,11 @@ impl App {
             | Message::MediaControlAction(_) => self.handle_playback_message(message),
 
             Message::SelectTab(_)
+            | Message::ToggleLibrarySidebar
+            | Message::ToggleRightDrawer(_)
+            | Message::OpenSidebarPlaylist(_)
+            | Message::OpenSidebarQueue(_)
+            | Message::FocusLibrarySearch
             | Message::TabDragStarted(_)
             | Message::TabDraggedOver(_)
             | Message::TabDragReleased
@@ -716,38 +725,7 @@ impl App {
             return container(Space::new()).boxed();
         }
         let theme_cfg = &self.theme_manager.current_config;
-        let layout_view = self.render_layout(theme_cfg);
-
-        let base_view: Element<'_, Message> = if self.use_custom_titlebar()
-            && !self
-                .layout_manager
-                .current_template
-                .root
-                .has_top_horizontal_navbar()
-        {
-            let titlebar = cadence_window::Titlebar::view(
-                theme_cfg,
-                self.fonts.ui.font(),
-                self.title(window),
-                self.is_maximized,
-                self.is_window_focused,
-                cadence_window::TitlebarMessages {
-                    on_drag_press: Message::TitlebarPressed,
-                    on_system_menu: Some(Message::WindowShowSystemMenu),
-                    controls: cadence_window::WindowControlMessages {
-                        on_minimize: Message::WindowMinimize,
-                        on_toggle_maximize: Message::WindowToggleMaximize,
-                        on_close: Message::WindowClose,
-                    },
-                },
-            );
-            iced::widget::column![titlebar, layout_view]
-                .width(iced::Length::Fill)
-                .height(iced::Length::Fill)
-                .boxed()
-        } else {
-            layout_view
-        };
+        let base_view = self.render_floating_shell(theme_cfg);
 
         let base_view = cadence_window::unmaximized_window_frame(
             self.use_custom_titlebar(),

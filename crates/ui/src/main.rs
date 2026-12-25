@@ -3,6 +3,7 @@
 mod app;
 mod layout_view;
 mod message;
+mod shell;
 mod tray;
 mod views;
 

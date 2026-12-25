@@ -7,7 +7,7 @@ use cadence_definitions::{RepeatMode, SortDirection, ViewMode};
 
 use model::{AlbumSortField, ArtistSortField, PlaylistSortField};
 
-use crate::navigation::{SettingsTab, ViewTab};
+use crate::navigation::{RightDrawerMode, SettingsTab, ViewTab};
 
 pub const WINDOW_MIN_WIDTH: f32 = 800.0;
 pub const WINDOW_MIN_HEIGHT: f32 = 520.0;
@@ -22,6 +22,10 @@ const fn default_width() -> f32 {
 
 const fn default_height() -> f32 {
     WINDOW_MIN_HEIGHT
+}
+
+const fn default_true() -> bool {
+    true
 }
 
 /// Persistent runtime state of the application and player.
@@ -71,6 +75,11 @@ pub struct AppState {
     pub queue_id: Option<u64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub playing_seq: Option<usize>,
+
+    #[serde(default = "default_true")]
+    pub show_library_sidebar: bool,
+    #[serde(default)]
+    pub right_drawer: RightDrawerMode,
 }
 
 impl Default for AppState {
@@ -94,6 +103,8 @@ impl Default for AppState {
             window_height: default_height(),
             queue_id: None,
             playing_seq: None,
+            show_library_sidebar: true,
+            right_drawer: RightDrawerMode::Lyrics,
         }
     }
 }

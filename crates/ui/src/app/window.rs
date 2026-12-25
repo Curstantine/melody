@@ -4,7 +4,7 @@ use iced::Task;
 use iced::widget::operation::Animation;
 use iced::widget::operation::scrollable::{AbsoluteOffset, scroll_to};
 
-use config::{PlaylistSection, SettingsTab, ViewTab};
+use config::{PlaylistSection, RightDrawerMode, SettingsTab, ViewTab};
 
 use crate::message::Message;
 
@@ -17,12 +17,11 @@ impl App {
                 self.active_tab = tab;
                 if tab != ViewTab::Lyrics {
                     self.current_now_playing_cover = None;
-                    self.current_blurred_cover = None;
                 }
                 if tab != ViewTab::Albums {
                     self.albums.clear_covers();
                 }
-                if tab != ViewTab::Playlists {
+                if tab != ViewTab::Playlists && !self.show_library_sidebar {
                     self.playlists.clear_covers();
                 }
                 let save_task = self.save_state_task();
@@ -88,6 +87,58 @@ impl App {
                     }
                     _ => Task::batch([save_task, scroll_task]),
                 }
+            }
+
+            Message::ToggleLibrarySidebar => {
+                self.show_library_sidebar = !self.show_library_sidebar;
+                let mut tasks = vec![self.save_state_task()];
+                if self.show_library_sidebar && self.playlists.playlist_covers.is_empty() {
+                    let playlists = self.playlists.playlists.clone();
+                    tasks.push(self.load_playlist_covers_task(&playlists));
+                }
+                Task::batch(tasks)
+            }
+
+            Message::ToggleRightDrawer(mode) => {
+                self.right_drawer = if self.right_drawer == mode {
+                    RightDrawerMode::None
+                } else {
+                    mode
+                };
+                self.save_state_task()
+            }
+
+            Message::OpenSidebarPlaylist(playlist_id) => {
+                self.playlists.section = PlaylistSection::Playlists;
+                let tab_task = if self.active_tab != ViewTab::Playlists {
+                    self.update(Message::SelectTab(ViewTab::Playlists))
+                } else {
+                    Task::none()
+                };
+                let select_task = self.update(Message::SelectPlaylist(playlist_id));
+                Task::batch([tab_task, select_task])
+            }
+
+            Message::OpenSidebarQueue(queue_id) => {
+                self.playlists.section = PlaylistSection::Queues;
+                let tab_task = if self.active_tab != ViewTab::Playlists {
+                    self.update(Message::SelectTab(ViewTab::Playlists))
+                } else {
+                    Task::none()
+                };
+                let queue_task = self.update(Message::QueueSelect(queue_id));
+                Task::batch([tab_task, queue_task])
+            }
+
+            Message::FocusLibrarySearch => {
+                let tab_task = if self.active_tab != ViewTab::Tracks {
+                    self.update(Message::SelectTab(ViewTab::Tracks))
+                } else {
+                    Task::none()
+                };
+                let focus_task =
+                    iced::widget::operation::focus(iced::widget::Id::new("library_search_input"));
+                Task::batch([tab_task, focus_task])
             }
 
             Message::TabDragStarted(tab) => {

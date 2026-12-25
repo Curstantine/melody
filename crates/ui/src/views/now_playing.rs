@@ -737,6 +737,161 @@ impl NowPlayingView {
     }
 }
 
+/// Foreground and hover colors for the borderless right-drawer lyrics view.
+#[derive(Debug, Clone, Copy)]
+pub struct AmbientLyricsColors {
+    pub active: iced::Color,
+    pub text: iced::Color,
+    pub muted: iced::Color,
+    pub hover_bg: iced::Color,
+}
+
+impl NowPlayingView {
+    /// Renders a clean, borderless lyrics column directly over the floating shell's
+    /// ambient blurred backdrop (for the collapsible right drawer).
+    pub fn view_ambient_lyrics<'a>(
+        &'a self,
+        theme_cfg: &'a ThemeConfig,
+        fonts: &'a FontConfig,
+        current_track: Option<&'a Track>,
+        position_ms: u64,
+        colors: AmbientLyricsColors,
+    ) -> Element<'a, Message> {
+        let AmbientLyricsColors {
+            active: active_color,
+            text: text_color,
+            muted: muted_color,
+            hover_bg,
+        } = colors;
+        let ui_font = fonts.ui.font();
+        let Some(_track) = current_track else {
+            return container(
+                column![
+                    text(ui_font, "No track playing")
+                        .size(ui_font.px(13.0))
+                        .color(text_color),
+                    Space::new().height(4),
+                    text(ui_font, "Play a song to view synced lyrics here.")
+                        .size(ui_font.px(11.0))
+                        .color(muted_color),
+                ]
+                .align_x(Alignment::Start),
+            )
+            .padding([24, 16])
+            .width(Length::Fill)
+            .height(Length::Fill)
+            .boxed();
+        };
+
+        let lyrics_font = fonts.lyrics.iced_font_or(ui_font.family);
+        let base_size = u32::from(fonts.lyrics.size);
+        let inactive_size = base_size.saturating_sub(1).max(11);
+        let active_size = base_size.saturating_add(2);
+
+        let lyrics_body: Element<'a, Message> = match &self.parsed_lyrics {
+            Some(ParsedLyrics::Synced(lines)) => {
+                let active_idx = self
+                    .parsed_lyrics
+                    .as_ref()
+                    .and_then(|p| p.active_line_index(position_ms));
+
+                let mut col = column![].spacing(10).width(Length::Fill);
+                for (idx, line) in lines.iter().enumerate() {
+                    let is_active = active_idx == Some(idx);
+                    let display_text = if line.text.is_empty() {
+                        "•••"
+                    } else {
+                        line.text.as_str()
+                    };
+                    let line_color = if is_active { active_color } else { muted_color };
+                    let line_size = if is_active {
+                        active_size
+                    } else {
+                        inactive_size
+                    };
+                    let lyric_btn = button(
+                        text(ui_font.family, display_text)
+                            .size(line_size)
+                            .color(line_color)
+                            .font(lyrics_font),
+                    )
+                    .on_press(Message::SeekToMs(line.time_ms))
+                    .padding([4, 6])
+                    .width(Length::Fill)
+                    .style(move |_, status| {
+                        let background = match status {
+                            iced::widget::button::Status::Hovered => {
+                                Some(iced::Background::Color(hover_bg))
+                            }
+                            iced::widget::button::Status::Pressed => {
+                                Some(iced::Background::Color(iced::Color {
+                                    a: (hover_bg.a * 1.6).clamp(0.0, 1.0),
+                                    ..hover_bg
+                                }))
+                            }
+                            iced::widget::button::Status::Active
+                            | iced::widget::button::Status::Disabled => None,
+                        };
+                        iced::widget::button::Style {
+                            background,
+                            border: iced::Border {
+                                radius: 8.0.into(),
+                                ..Default::default()
+                            },
+                            ..Default::default()
+                        }
+                    });
+                    col = col.push(lyric_btn);
+                }
+                col.boxed()
+            }
+            Some(ParsedLyrics::Plain(lyr)) => text(ui_font.family, lyr)
+                .size(base_size)
+                .color(text_color)
+                .font(lyrics_font)
+                .selectable(true)
+                .boxed(),
+            None => {
+                if let Some(ref lyr) = self.current_lyrics {
+                    text(ui_font.family, lyr)
+                        .size(base_size)
+                        .color(text_color)
+                        .font(lyrics_font)
+                        .selectable(true)
+                        .boxed()
+                } else {
+                    column![
+                        text(ui_font, "No lyrics available")
+                            .size(ui_font.px(13.0))
+                            .color(text_color),
+                        Space::new().height(4),
+                        text(ui_font, "Add a .lrc file or embed lyrics in the track.")
+                            .size(ui_font.px(11.0))
+                            .color(muted_color),
+                    ]
+                    .boxed()
+                }
+            }
+        };
+
+        let padded = container(lyrics_body)
+            .width(Length::Fill)
+            .padding(iced::Padding {
+                top: 12.0,
+                right: 16.0,
+                bottom: 32.0,
+                left: 14.0,
+            });
+
+        scrollable(padded)
+            .id(iced::widget::Id::new("ambient_lyrics_scroll"))
+            .width(Length::Fill)
+            .height(Length::Fill)
+            .style(styles::scrollable_style(theme_cfg))
+            .boxed()
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
