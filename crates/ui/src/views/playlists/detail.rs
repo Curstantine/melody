@@ -212,7 +212,7 @@ impl PlaylistsView {
                 .align_y(Alignment::Center),
         )
         .padding(iced::Padding {
-            top: 6.0,
+            top: 0.0,
             right: 16.0,
             bottom: 8.0,
             left: 16.0,
