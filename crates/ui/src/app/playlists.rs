@@ -146,7 +146,9 @@ impl App {
                         .map(|p| p.name.clone())
                         .unwrap_or_else(|| DEFAULT_QUEUE_NAME.to_string());
                     let source_playlist = playlist.as_ref().map(|p| p.file_path.clone());
-                    let index = start_index.min(resolution.tracks.len() - 1);
+                    let index = resolution
+                        .track_index_for_item(start_index)
+                        .min(resolution.tracks.len() - 1);
                     self.create_queue_from_tracks(
                         name,
                         QueueSource::Playlist,

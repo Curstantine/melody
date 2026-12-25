@@ -71,6 +71,18 @@ pub struct PlaylistResolution {
     pub tracks: Vec<TrackRow>,
 }
 
+impl PlaylistResolution {
+    /// Maps a playlist item index (which includes unavailable entries) to the
+    /// corresponding index in `tracks` (which only holds matched library rows).
+    pub fn track_index_for_item(&self, item_index: usize) -> usize {
+        self.items
+            .iter()
+            .take(item_index)
+            .filter(|item| item.track_id.is_some())
+            .count()
+    }
+}
+
 /// Returns `true` when the path has an `.m3u` or `.m3u8` extension.
 pub fn is_supported_playlist_file(path: &Path) -> bool {
     path.extension()
@@ -546,5 +558,32 @@ mod tests {
         assert_eq!(parsed.entries[0].title.as_deref(), Some("First Song"));
         assert_eq!(parsed.entries[1].title.as_deref(), Some("Second Song"));
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn track_index_for_item_skips_unavailable_entries() {
+        let make_item = |title: &str, track_id: Option<i64>| PlaylistItem {
+            title: title.to_string(),
+            artist: String::new(),
+            duration_label: String::new(),
+            track_id,
+        };
+        let resolution = PlaylistResolution {
+            items: vec![
+                make_item("Unavailable 0", None),
+                make_item("Track 1", Some(1)),
+                make_item("Unavailable 2", None),
+                make_item("Unavailable 3", None),
+                make_item("Track 4", Some(4)),
+            ],
+            entries: Vec::new(),
+            tracks: Vec::new(),
+        };
+
+        assert_eq!(resolution.track_index_for_item(0), 0);
+        assert_eq!(resolution.track_index_for_item(1), 0);
+        assert_eq!(resolution.track_index_for_item(2), 1);
+        assert_eq!(resolution.track_index_for_item(4), 1);
+        assert_eq!(resolution.track_index_for_item(5), 2);
     }
 }
